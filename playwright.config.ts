@@ -1,0 +1,26 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const port = 3100;
+
+export default defineConfig({
+  testDir: "tests/e2e",
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? "github" : "list",
+  use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
+  projects: [
+    {
+      name: "chromium",
+      // Locally the installed Edge is used, so no browser download is needed.
+      use: { ...devices["Desktop Chrome"], ...(process.env.CI ? {} : { channel: "msedge" }) },
+    },
+  ],
+  webServer: {
+    // A database of its own, recreated each run: the dev server holds the other one.
+    command: `npm run db:reset && npm run start -- --port ${port}`,
+    env: { PGLITE_DIR: ".data/e2e" },
+    url: `http://localhost:${port}`,
+    reuseExistingServer: false,
+  },
+});

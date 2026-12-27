@@ -1,0 +1,29 @@
+import "server-only";
+
+import { cacheLife, cacheTag } from "next/cache";
+
+import { availability, type Availability } from "@/domain/availability";
+import type { Sku } from "@/domain/catalog";
+
+import { getDb } from "../db/client";
+import { listProducts, type CatalogEntry, type CatalogQuery } from "../repositories/catalog";
+import { getStock } from "../repositories/inventory";
+
+/** The catalog changes only through the seed, so it is cached. Stock is not. */
+export async function getCatalog(query: CatalogQuery): Promise<CatalogEntry[]> {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("hours");
+  return listProducts(await getDb(), query);
+}
+
+/** `null` when stock cannot be read: the catalog is still worth showing. */
+export async function getAvailability(skus: readonly Sku[], now: Date): Promise<Map<Sku, Availability> | null> {
+  try {
+    const stock = await getStock(await getDb(), skus, now);
+    return new Map([...stock].map(([id, entry]) => [id, availability({ ...entry, now })]));
+  } catch (error) {
+    console.error("Stock lookup failed", error);
+    return null;
+  }
+}

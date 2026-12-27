@@ -1,0 +1,63 @@
+{
+  "name": "veld",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Concept storefront for modular film cameras. No real products are sold.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "predev": "npm run db:setup",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "next typegen && tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "check": "node scripts/check.mjs",
+    "size": "size-limit",
+    "render": "node scripts/render-products.ts",
+    "db:generate": "node --conditions=react-server node_modules/drizzle-kit/bin.cjs generate",
+    "db:setup": "node scripts/db.mjs",
+    "db:reset": "node scripts/db.mjs --reset",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "drizzle-orm": "^0.45.4",
+    "next": "~16.5.3",
+    "nuqs": "^2.10.3",
+    "radix-ui": "^1.10.1",
+    "react": "~19.3.1",
+    "react-dom": "~19.3.1",
+    "server-only": "^0.0.1",
+    "three": "0.188.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@size-limit/file": "^14.3.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/react": "~19.3.4",
+    "@types/react-dom": "~19.3.0",
+    "@types/three": "0.188.0",
+    "babel-plugin-react-compiler": "^1.0.0",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "~16.5.3",
+    "eslint-import-resolver-typescript": "^3.10.1",
+    "eslint-plugin-boundaries": "^7.4.5",
+    "fast-check": "^5.0.1",
+    "size-limit": "^14.3.0",
+    "tailwindcss": "^4.3.5",
+    "three-gpu-pathtracer": "0.0.28",
+    "three-mesh-bvh": "0.10.1",
+    "typescript": "~6.0.3",
+    "vite": "8.4.6",
+    "vitest": "^5.1.2",
+    "xatlas-web": "0.1.0"
+  }
+}

@@ -1,0 +1,156 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-canvas: #f1f3f2;
+  --color-surface: #ffffff;
+  --color-sunken: #e4e8e6;
+  --color-ink: #14191a;
+  --color-ink-2: #4a5456;
+  --color-ink-3: #5c6769;
+  --color-line: #cbd2cf;
+  --color-control: #737e80;
+  --color-filter: #f2c230;
+  --color-link: #1f4bd8;
+  --color-ok: #1b6b45;
+  --color-warn: #8a5200;
+  --color-danger: #b3261e;
+  --color-night: #14191a;
+  --color-night-2: #1e2526;
+  --color-night-ink: #f1f3f2;
+  --color-night-ink-2: #a9b4b5;
+  --color-night-focus: #8fa8ff;
+
+  --text-*: initial;
+  --text-13: 0.8125rem;
+  --text-15: 0.9375rem;
+  --text-17: 1.0625rem;
+  --text-21: 1.3125rem;
+  --text-28: 1.75rem;
+  --text-40: 2.5rem;
+  --text-display: clamp(3rem, 7vw, 6rem);
+
+  /* 4px base: spacing steps 1 2 3 4 6 8 12 18 28 give 4..112px. */
+  --spacing: 0.25rem;
+
+  --radius-*: initial;
+  --radius-control: 2px;
+
+  --shadow-*: initial;
+  --shadow-overlay: 0 12px 40px rgb(20 25 26 / 0.16);
+
+  --container-page: 90rem;
+
+  --ease-*: initial;
+  --ease-mechanical: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@theme inline {
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  --duration-feedback: 120ms;
+  --duration-panel: 200ms;
+  --duration-scene: 360ms;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-size: var(--text-17);
+    line-height: 1.55;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .skip-link {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 10;
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    padding-inline: 1rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-ink);
+    transform: translateY(-200%);
+  }
+
+  .skip-link:focus {
+    transform: none;
+  }
+
+  /* Popovers sit under the button that opened them. */
+  .anchored-popover {
+    position: fixed;
+    inset: 4rem 1rem auto auto;
+    margin: 0;
+  }
+
+  @supports (position-area: bottom) {
+    .anchored-popover {
+      inset: auto;
+      position-area: bottom span-left;
+      position-try-fallbacks: flip-inline;
+      margin: 0.25rem 0 0 0.5rem;
+    }
+  }
+
+  .drawer-overlay[data-state="open"] {
+    animation: fade-in var(--duration-panel) var(--ease-mechanical);
+  }
+
+  .drawer-overlay[data-state="closed"] {
+    animation: fade-in var(--duration-panel) var(--ease-mechanical) reverse forwards;
+  }
+
+  .drawer-panel[data-state="open"] {
+    animation: slide-in var(--duration-panel) var(--ease-mechanical);
+  }
+
+  .drawer-panel[data-state="closed"] {
+    animation: slide-in var(--duration-panel) var(--ease-mechanical) reverse forwards;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@utility type-display {
+  font-stretch: 112%;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+@utility type-spec {
+  font-stretch: 88%;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
