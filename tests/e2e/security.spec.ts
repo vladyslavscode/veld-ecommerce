@@ -37,7 +37,8 @@ test("the content security policy blocks nothing the store needs, 3D included", 
   }
   await page.goto("/configure");
   await page.getByRole("button", { name: "View in 3D" }).click();
-  await expect(page.getByRole("button", { name: "Turn left" })).toBeVisible();
+  // The first 3D view compiles its shaders, which on a CI runner happens on the CPU.
+  await expect(page.getByRole("button", { name: "Turn left" })).toBeVisible({ timeout: 20_000 });
   expect(blocked).toEqual([]);
 });
 

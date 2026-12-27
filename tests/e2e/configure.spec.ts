@@ -49,7 +49,8 @@ test("3D loads on request, follows the choices and leaves them working", async (
   await page.goto("/configure");
   await page.getByRole("button", { name: "View in 3D" }).click();
 
-  await expect(page.getByRole("button", { name: "Turn left" })).toBeVisible();
+  // The first 3D view compiles its shaders, which on a CI runner happens on the CPU.
+  await expect(page.getByRole("button", { name: "Turn left" })).toBeVisible({ timeout: 20_000 });
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("aria-hidden", "true");
   expect(three.count()).toBeGreaterThan(0);

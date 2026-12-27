@@ -112,3 +112,5 @@ jobs:
       - run: npm run db:setup
       - run: npm run build
       - run: npm run lhci
+      - if: always()
+        run: node scripts/lighthouse-report.mjs
