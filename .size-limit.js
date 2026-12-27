@@ -38,6 +38,10 @@ const budgets = [
   { name: "PDP: CSS", path: assets("product/[slug]", styles), limit: "20 kB", gzip: true },
   { name: "cart: first-load JS", path: assets("cart", scripts), limit: "195 kB", gzip: true },
   { name: "cart: CSS", path: assets("cart", styles), limit: "20 kB", gzip: true },
+  { name: "compare: first-load JS", path: assets("compare", scripts), limit: "195 kB", gzip: true },
+  { name: "compare: CSS", path: assets("compare", styles), limit: "20 kB", gzip: true },
+  { name: "drop: first-load JS", path: assets("drops/[slug]", scripts), limit: "195 kB", gzip: true },
+  { name: "drop: CSS", path: assets("drops/[slug]", styles), limit: "20 kB", gzip: true },
   // Stripe.js comes from Stripe and only at the payment step, so it is not counted.
   { name: "checkout: first-load JS", path: assets("checkout", scripts), limit: "205 kB", gzip: true },
   { name: "checkout: CSS", path: assets("checkout", styles), limit: "20 kB", gzip: true },

@@ -10,8 +10,9 @@ import { priceIn, renderPath, variantLabel } from "@/domain/catalog";
 import { formatPrice } from "@/domain/money";
 import { REGION_CURRENCY } from "@/domain/tax";
 import { categoryPath, CATEGORIES } from "@/features/catalog/categories";
+import { compareHref } from "@/features/compare/url-state";
 import { VariantPicker } from "@/features/product/variant-picker";
-import { getAvailability, getProduct } from "@/server/services/catalog";
+import { getAvailability, getDrops, getProduct } from "@/server/services/catalog";
 
 import { Buy } from "./buy";
 
@@ -32,6 +33,7 @@ export async function ProductView({ params, searchParams }: PageProps<"/product/
   const skus = variants.map((variant) => variant.sku);
   await connection();
   const stock = await getAvailability(skus, new Date());
+  const drop = (await getDrops()).find((item) => item.sku === selected.sku);
   const category = CATEGORIES.find((item) => item.category === product.category);
 
   return (
@@ -70,6 +72,19 @@ export async function ProductView({ params, searchParams }: PageProps<"/product/
           price={price}
           initial={stock ? Object.fromEntries(stock) : undefined}
         />
+        <div className="flex flex-wrap gap-x-4">
+          {drop && (
+            <Link href={`/drops/${drop.slug}`} className="inline-flex min-h-11 items-center text-15 text-link underline">
+              About this drop
+            </Link>
+          )}
+          <Link
+            href={compareHref({ sku: [selected.sku], diff: null })}
+            className="inline-flex min-h-11 items-center text-15 text-link underline"
+          >
+            Compare with others
+          </Link>
+        </div>
       </div>
 
       <section aria-labelledby="specs" className="lg:col-span-7">

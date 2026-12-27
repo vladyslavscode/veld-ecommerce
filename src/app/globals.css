@@ -124,6 +124,15 @@
     }
   }
 
+  /* Dark scenes need their own focus ring; a light panel inside one does not. */
+  .scene-night :focus-visible {
+    outline-color: var(--color-night-focus);
+  }
+
+  .scene-night .on-surface :focus-visible {
+    outline-color: var(--color-link);
+  }
+
   .drawer-overlay[data-state="open"] {
     animation: fade-in var(--duration-panel) var(--ease-mechanical);
   }

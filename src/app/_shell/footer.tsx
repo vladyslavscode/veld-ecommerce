@@ -15,7 +15,7 @@ export function Footer() {
           <p className="text-13 text-ink-3">{brand.disclaimer}</p>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-4">
-          {[...NAV_LINKS, CART_LINK].map((link) => (
+          {[...NAV_LINKS, { href: "/compare", label: "Compare" }, CART_LINK].map((link) => (
             <Link key={link.href} href={link.href} className={linkStyles}>
               {link.label}
             </Link>
