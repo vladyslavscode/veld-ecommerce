@@ -97,6 +97,15 @@
     body:has([data-buy-bar]) {
       padding-bottom: 6rem;
     }
+
+    /* The product page's bar holds two buttons, one above the other. */
+    html:has([data-buy-bar="tall"]) {
+      scroll-padding-bottom: 11rem;
+    }
+
+    body:has([data-buy-bar="tall"]) {
+      padding-bottom: 10rem;
+    }
   }
 
   /* Popovers sit under the button that opened them. */

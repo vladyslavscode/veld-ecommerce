@@ -21,12 +21,12 @@ import { checkBuild } from "@/domain/compatibility";
 import { quote } from "@/domain/pricing";
 import { normalizeCode } from "@/domain/promotions";
 import { err, ok, type Result } from "@/domain/result";
-import { REGION_CURRENCY, type Region } from "@/domain/tax";
+import { REGION_CURRENCY, type Destination, type Region } from "@/domain/tax";
 
 import type { Db } from "../db/client";
 import { createCart, findCart, saveCart, wasApplied } from "../repositories/cart";
 import { findParts } from "../repositories/catalog";
-import { findDropSkus, getStock, type Stock } from "../repositories/inventory";
+import { findDropSkus, getStock, heldByCart, type Stock } from "../repositories/inventory";
 import { findPromotion } from "../repositories/promotion";
 
 export interface CartFailure {
@@ -36,9 +36,31 @@ export interface CartFailure {
   readonly view: CartView;
 }
 
-async function readStock(db: Db, skus: readonly Sku[], now: Date): Promise<Map<Sku, Stock> | null> {
+/** Stock as this cart sees it: what its own checkout holds is still for sale to it. */
+async function stockFor(db: Db, cartId: CartId | undefined, skus: readonly Sku[], now: Date) {
+  const stock = await getStock(db, skus, now);
+  for (const held of cartId ? await heldByCart(db, cartId, now) : []) {
+    const found = stock.get(held.sku);
+    if (!found) continue;
+    const { inventory, preorder } = found;
+    stock.set(held.sku, {
+      ...found,
+      ...(held.source === "stock"
+        ? { inventory: { ...inventory, reserved: inventory.reserved - held.qty } }
+        : preorder && { preorder: { ...preorder, reserved: preorder.reserved - held.qty } }),
+    });
+  }
+  return stock;
+}
+
+async function readStock(
+  db: Db,
+  cartId: CartId | undefined,
+  skus: readonly Sku[],
+  now: Date,
+): Promise<Map<Sku, Stock> | null> {
   try {
-    return await getStock(db, skus, now);
+    return await stockFor(db, cartId, skus, now);
   } catch (error) {
     console.error("cart: stock could not be read", error);
     return null;
@@ -51,12 +73,12 @@ function cartLimit(stock: Stock, now: Date): number {
   return Math.min(sellable, stock.drop?.perCustomerLimit ?? MAX_LINE_QTY, MAX_LINE_QTY);
 }
 
-/** The cart priced by `quote()` for the region the customer is in now. */
-export async function viewCart(db: Db, cart: Cart | null, region: Region, now: Date): Promise<CartView> {
+/** The cart's lines at today's prices, totalled by `quote()`. */
+export async function priceCart(db: Db, cart: Cart | null, destination: Destination, now: Date) {
   const lines = cart?.lines ?? [];
   const skus = lines.map((line) => line.sku);
   const parts = await findParts(db, skus);
-  const stock = await readStock(db, skus, now);
+  const stock = await readStock(db, cart?.id, skus, now);
   const drops = await findDropSkus(db, skus);
   const promotion = cart?.promoCode ? await findPromotion(db, cart.promoCode) : null;
 
@@ -64,10 +86,16 @@ export async function viewCart(db: Db, cart: Cart | null, region: Region, now: D
     const part = parts.get(line.sku);
     return part ? [{ ...line, ...part, isDrop: drops.has(line.sku) }] : [];
   });
-  const quoted = quote({ lines: known, destination: { region }, now, ...(promotion && { promotion }) });
+  const quoted = quote({ lines: known, destination, now, ...(promotion && { promotion }) });
   if (!quoted.ok) throw new Error(`A stored cart could not be priced: ${quoted.error.message}`);
-  const totals = quoted.value;
-  const currency = REGION_CURRENCY[region];
+  return { known, stock, promotion, totals: quoted.value };
+}
+
+/** The priced cart as the client gets it. */
+export function toView(cart: Cart | null, priced: Awaited<ReturnType<typeof priceCart>>, now: Date): CartView {
+  const lines = cart?.lines ?? [];
+  const { known, stock, promotion, totals } = priced;
+  const { currency } = totals;
 
   return {
     version: cart?.version ?? 0,
@@ -116,6 +144,17 @@ export async function viewCart(db: Db, cart: Cart | null, region: Region, now: D
   };
 }
 
+/** The cart priced by `quote()` for the region the customer is in now. */
+export async function viewCart(
+  db: Db,
+  cart: Cart | null,
+  region: Region,
+  now: Date,
+  destination: Destination = { region },
+): Promise<CartView> {
+  return toView(cart, await priceCart(db, cart, destination, now), now);
+}
+
 export async function readCart(db: Db, id: CartId | null, region: Region, now: Date): Promise<CartView> {
   return viewCart(db, id ? await findCart(db, id) : null, region, now);
 }
@@ -130,8 +169,14 @@ type Rejection = Pick<CartFailure, "code" | "message">;
 const reject = (code: ErrorCode, message: string) => err<Rejection>({ code, message });
 
 /** Refuses quantities that stock or a drop's limit cannot cover. */
-async function checkUnits(db: Db, id: Sku, wanted: number, now: Date): Promise<Result<true, Rejection>> {
-  const stock = (await getStock(db, [id], now)).get(id);
+async function checkUnits(
+  db: Db,
+  cartId: CartId | undefined,
+  id: Sku,
+  wanted: number,
+  now: Date,
+): Promise<Result<true, Rejection>> {
+  const stock = (await stockFor(db, cartId, [id], now)).get(id);
   if (!stock) return reject("NOT_FOUND", "This item is not sold.");
   if (stock.drop && wanted > stock.drop.perCustomerLimit) {
     return reject("LIMIT_EXCEEDED", `This drop is limited to ${stock.drop.perCustomerLimit} per customer.`);
@@ -147,6 +192,7 @@ async function addBuild(
   ids: readonly Sku[],
   region: Region,
   now: Date,
+  cartId: CartId | undefined,
 ): Promise<Result<Change, Rejection>> {
   const found = await findParts(db, ids);
   const parts = ids.flatMap((id) => found.get(id) ?? []);
@@ -161,7 +207,7 @@ async function addBuild(
   const buildId = crypto.randomUUID();
   let { lines } = change;
   for (const { variant } of parts) {
-    const checked = await checkUnits(db, variant.sku, unitsOf(lines, variant.sku) + 1, now);
+    const checked = await checkUnits(db, cartId, variant.sku, unitsOf(lines, variant.sku) + 1, now);
     if (!checked.ok) return checked;
     const addedUnitPrice = priceIn(variant, REGION_CURRENCY[region]);
     lines = addLine(lines, { sku: variant.sku, qty: 1, buildId, addedUnitPrice });
@@ -175,6 +221,7 @@ async function apply(
   action: CartAction,
   region: Region,
   now: Date,
+  cartId: CartId | undefined,
 ): Promise<Result<Change, Rejection>> {
   if (action.type === "promo") {
     if (action.code === null) return ok({ ...change, promoCode: undefined });
@@ -183,14 +230,14 @@ async function apply(
     return ok({ ...change, promoCode: code });
   }
 
-  if (action.type === "addBuild") return addBuild(db, change, action.parts.map(sku), region, now);
+  if (action.type === "addBuild") return addBuild(db, change, action.parts.map(sku), region, now, cartId);
 
   const id = sku(action.sku);
 
   if (action.type === "add") {
     const part = (await findParts(db, [id])).get(id);
     if (!part || part.product.status !== "active") return reject("NOT_FOUND", "This item is not sold.");
-    const checked = await checkUnits(db, id, unitsOf(change.lines, id) + action.qty, now);
+    const checked = await checkUnits(db, cartId, id, unitsOf(change.lines, id) + action.qty, now);
     if (!checked.ok) return checked;
     const addedUnitPrice = priceIn(part.variant, REGION_CURRENCY[region]);
     return ok({ ...change, lines: addLine(change.lines, { sku: id, qty: action.qty, addedUnitPrice }) });
@@ -203,7 +250,7 @@ async function apply(
 
   // Lowering a quantity is always allowed, even when stock no longer covers it.
   if (action.qty > line.qty) {
-    const checked = await checkUnits(db, id, unitsOf(change.lines, id) - line.qty + action.qty, now);
+    const checked = await checkUnits(db, cartId, id, unitsOf(change.lines, id) - line.qty + action.qty, now);
     if (!checked.ok) return checked;
   }
   return ok({ ...change, lines: setLineQty(change.lines, key, action.qty) });
@@ -236,7 +283,7 @@ export async function changeCart(
   }
   if ((found?.version ?? 0) !== version) return refuse(conflict, found);
 
-  const changed = await apply(db, { lines: found?.lines ?? [], promoCode: found?.promoCode }, action, region, now);
+  const changed = await apply(db, { lines: found?.lines ?? [], promoCode: found?.promoCode }, action, region, now, found?.id);
   if (!changed.ok) return refuse(changed.error, found);
 
   const cart = found ?? (await createCart(db, { region, now }));

@@ -4,59 +4,20 @@ import Link from "next/link";
 import { useRef } from "react";
 
 import { REGION_LABELS } from "@/config/regions";
-import type { CartAction, CartView, CartViewLine } from "@/contracts/cart";
-import { formatDay } from "@/domain/availability";
-import { formatPrice, money } from "@/domain/money";
+import type { CartAction } from "@/contracts/cart";
+import { shipments, totalRows } from "@/domain/summary";
 import { Button, buttonStyles } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
 import { ErrorState } from "@/ui/error-state";
 import { Notice } from "@/ui/notice";
 import { LoadingRegion, Skeleton } from "@/ui/skeleton";
+import { Totals } from "@/ui/totals";
 
 import { CartLine } from "./cart-line";
 import { errorMessage, newChange, useCart, useCartChange } from "./client";
 import { PromoForm } from "./promo-form";
 
 const TAX_NOTE = { USD: REGION_LABELS.US.note, GBP: REGION_LABELS.UK.note, EUR: REGION_LABELS.EU.note };
-
-function Summary({ cart }: { cart: CartView }) {
-  const price = (amount: number) => formatPrice(money(amount, cart.currency));
-  const rows = [
-    ["Subtotal", price(cart.subtotal)],
-    cart.buildDiscount > 0 && ["Complete build, 5% off", `−${price(cart.buildDiscount)}`],
-    cart.promoDiscount > 0 && ["Promo code", `−${price(cart.promoDiscount)}`],
-    ["Shipping", cart.shipping === 0 ? "Free" : price(cart.shipping)],
-    !cart.taxIncluded && ["Sales tax", cart.taxPending ? "Calculated at checkout" : price(cart.tax)],
-  ].filter((row) => row !== false);
-
-  return (
-    <dl className="type-spec">
-      {rows.map(([term, value]) => (
-        <div key={term} className="flex justify-between gap-4 py-1">
-          <dt className="text-ink-3">{term}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-      <div className="mt-2 flex justify-between gap-4 border-t border-line pt-2 text-21">
-        <dt>{cart.taxPending && !cart.taxIncluded ? "Total before tax" : "Total"}</dt>
-        <dd>{price(cart.total)}</dd>
-      </div>
-    </dl>
-  );
-}
-
-/** Two parcels when something is on preorder. */
-function shipments(lines: readonly CartViewLine[]) {
-  const later = lines.filter((line) => line.shipWindow !== null);
-  if (later.length === 0) return [{ title: undefined, lines }];
-  const now = lines.filter((line) => line.shipWindow === null);
-  const from = new Date(Math.max(...later.map((line) => line.shipWindow?.from.getTime() ?? 0)));
-  const to = new Date(Math.max(...later.map((line) => line.shipWindow?.to.getTime() ?? 0)));
-  return [
-    ...(now.length > 0 ? [{ title: "Ships now", lines: now }] : []),
-    { title: `Preorder, ships ${formatDay(from)} to ${formatDay(to)}`, lines: later },
-  ];
-}
 
 /** The cart, the same in the drawer and on its page. */
 export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
@@ -148,7 +109,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
 
           {/* Totals stand for the last saved cart while a change is on its way. */}
           <div className={change.isPending ? "opacity-50" : undefined}>
-            <Summary cart={cart} />
+            <Totals {...totalRows(cart)} />
           </div>
           <p className="mt-2 text-13 text-ink-3">{TAX_NOTE[cart.currency]}</p>
           {cart.lines.some((line) => line.shipWindow) && (
@@ -159,13 +120,9 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
           <p className="mt-2 text-13 text-ink-2">
             Items in the cart are not reserved. Stock is held for 15 minutes once you start payment.
           </p>
-          {/* Checkout arrives in a later build step. */}
-          <Button aria-disabled="true" aria-describedby="checkout-note" className="mt-4 w-full">
+          <Link href="/checkout" onClick={() => onNavigate?.()} className={buttonStyles("primary", "mt-4 w-full")}>
             Checkout
-          </Button>
-          <p id="checkout-note" className="mt-1 text-13 text-ink-3">
-            Checkout is not built yet.
-          </p>
+          </Link>
         </>
       )}
     </div>

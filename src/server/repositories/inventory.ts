@@ -1,10 +1,11 @@
 import "server-only";
 
-import { and, eq, inArray, lte, sql, type SQL } from "drizzle-orm";
+import { and, eq, gt, inArray, lte, sql, type SQL } from "drizzle-orm";
 
 import { RESERVATION_TTL_MS, type Drop, type Inventory, type PreorderBatch } from "@/domain/availability";
 import type { CartId } from "@/domain/cart";
 import { sku, type Sku } from "@/domain/catalog";
+import type { OrderId } from "@/domain/order";
 import { err, ok, type DomainError, type Result } from "@/domain/result";
 
 import type { Db } from "../db/client";
@@ -26,6 +27,7 @@ export interface ReserveInput {
   readonly cartId: CartId;
   readonly items: readonly { readonly sku: Sku; readonly qty: number }[];
   readonly now: Date;
+  readonly orderId?: OrderId;
 }
 
 export interface Reservation {
@@ -140,12 +142,13 @@ async function hold(tx: Db, id: Sku, qty: number): Promise<Held["source"]> {
 
 /**
  * Holds every item for `RESERVATION_TTL_MS`, or nothing at all. Replaces the
- * cart's earlier reservation. Whether a drop has opened and the customer is
+ * cart's earlier reservation, unless it is made for an order that was already
+ * paid: that one must not take units from a checkout in progress. Whether a drop has opened and the customer is
  * within its limit is for the caller to check.
  */
 export async function reserve(
   db: Db,
-  { cartId, items, now }: ReserveInput,
+  { cartId, items, now, orderId }: ReserveInput,
 ): Promise<Result<Reservation, DomainError>> {
   if (items.length === 0 || items.some(({ qty }) => !Number.isSafeInteger(qty) || qty < 1)) {
     return err({ code: "VALIDATION", message: "Reserve at least one item with a positive whole quantity." });
@@ -159,13 +162,13 @@ export async function reserve(
   try {
     const held = await db.transaction(async (tx) => {
       await release(tx, expired([...totals.keys()], now));
-      await release(tx, eq(reservations.cartId, cartId));
+      if (orderId === undefined) await release(tx, eq(reservations.cartId, cartId));
 
       const result: Held[] = [];
       for (const { sku: id, qty } of wanted) result.push({ sku: id, qty, source: await hold(tx, id, qty) });
       await tx
         .insert(reservations)
-        .values(result.map((item) => ({ ...item, cartId, status: "active" as const, expiresAt })));
+        .values(result.map((item) => ({ ...item, cartId, orderId, status: "active" as const, expiresAt })));
       return result;
     });
     return ok({ expiresAt, items: held });
@@ -179,16 +182,36 @@ export async function releaseCart(db: Db, cartId: CartId): Promise<void> {
   await db.transaction((tx) => release(tx, eq(reservations.cartId, cartId)));
 }
 
-/**
- * Turns the cart's active reservations into sales after payment. Returns what was
- * committed: less than was reserved means a reservation had already expired.
- */
-export async function commitCart(db: Db, cartId: CartId): Promise<Held[]> {
+export async function releaseOrder(db: Db, orderId: OrderId): Promise<void> {
+  await db.transaction((tx) => release(tx, eq(reservations.orderId, orderId)));
+}
+
+/** When the order's hold on its units runs out, or `null` if it holds none now. */
+export async function heldUntil(db: Db, orderId: OrderId, now: Date): Promise<Date | null> {
+  const [row] = await db
+    .select({ expiresAt: reservations.expiresAt })
+    .from(reservations)
+    .where(and(eq(reservations.orderId, orderId), eq(reservations.status, "active"), gt(reservations.expiresAt, now)))
+    .limit(1);
+  return row?.expiresAt ?? null;
+}
+
+/** Units this cart's own checkout is holding, which are still for sale to it. */
+export async function heldByCart(db: Db, cartId: CartId, now: Date): Promise<Held[]> {
+  const rows = await db
+    .select(heldColumns)
+    .from(reservations)
+    .where(and(eq(reservations.cartId, cartId), eq(reservations.status, "active"), gt(reservations.expiresAt, now)));
+  return toHeld(rows);
+}
+
+/** Turns the order's active reservations into sales after payment. */
+export async function commitOrder(db: Db, orderId: OrderId): Promise<Held[]> {
   return db.transaction(async (tx) => {
     const committed = await tx
       .update(reservations)
       .set({ status: "committed" })
-      .where(and(eq(reservations.cartId, cartId), eq(reservations.status, "active")))
+      .where(and(eq(reservations.orderId, orderId), eq(reservations.status, "active")))
       .returning(heldColumns);
 
     for (const { sku: id, qty, source } of bySku(committed)) {

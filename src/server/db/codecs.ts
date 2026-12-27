@@ -72,6 +72,7 @@ export const orderSnapshot = z.object({
       sku: z.string().transform(sku),
       name: z.string(),
       options: variantOptions,
+      shipWindow: z.exactOptional(z.object({ from: z.coerce.date(), to: z.coerce.date() })),
       qty: z.int().positive(),
       unitPrice: money,
       subtotal: money,

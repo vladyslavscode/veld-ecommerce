@@ -26,6 +26,7 @@ export const currency = pgEnum("currency", ["USD", "GBP", "EUR"]);
 export const reservationSource = pgEnum("reservation_source", ["stock", "preorder"]);
 export const reservationStatus = pgEnum("reservation_status", ["active", "committed", "released"]);
 export const orderStatus = pgEnum("order_status", ["pending", "paid", "failed", "refunded"]);
+export const refundReason = pgEnum("refund_reason", ["sold_out", "limit", "duplicate", "amount"]);
 
 export const products = pgTable("products", {
   id: text("id").primaryKey(),
@@ -176,10 +177,13 @@ export const reservations = pgTable(
     source: reservationSource("source").notNull(),
     status: reservationStatus("status").notNull(),
     expiresAt: moment("expires_at").notNull(),
+    /** The order paying for these units. No foreign key: the order is written after them. */
+    orderId: text("order_id"),
   },
   (t) => [
     index("reservations_sku_status_idx").on(t.sku, t.status),
     index("reservations_cart_status_idx").on(t.cartId, t.status),
+    index("reservations_order_idx").on(t.orderId),
     check("reservations_qty_positive", sql`${t.qty} > 0`),
   ],
 );
@@ -196,9 +200,25 @@ export const orders = pgTable(
     emailNormalized: text("email_normalized").notNull(),
     snapshot: jsonb("snapshot").notNull(),
     createdAt: moment("created_at").notNull(),
+    cartVersion: integer("cart_version").notNull().default(0),
+    /** `Idempotency-Key` of the request that started the payment. */
+    checkoutKey: text("checkout_key"),
+    /** Hash of what was ordered, to hand the same order to a repeated checkout. */
+    fingerprint: text("fingerprint"),
+    paymentId: text("payment_id").unique(),
+    refundReason: refundReason("refund_reason"),
   },
-  (t) => [index("orders_email_idx").on(t.emailNormalized)],
+  (t) => [
+    index("orders_email_idx").on(t.emailNormalized),
+    unique("orders_one_per_checkout_key").on(t.cartId, t.checkoutKey),
+  ],
 );
+
+/** Payment events already handled, so a redelivery changes nothing. */
+export const paymentEvents = pgTable("payment_events", {
+  id: text("id").primaryKey(),
+  createdAt: moment("created_at").notNull(),
+});
 
 /** Units per order, for drop limits. No foreign key to variants: history stays. */
 export const orderLines = pgTable(

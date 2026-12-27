@@ -1,15 +1,12 @@
-import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 
-import { CART_COOKIE, CART_COOKIE_MAX_AGE } from "@/config/cart";
-import { REGION_COOKIE } from "@/config/regions";
+import { CART_COOKIE } from "@/config/cart";
 import type { ErrorCode } from "@/contracts/api";
-import { cartCookie, cartRequest, idempotencyKey } from "@/contracts/cart";
-import { parseRegion } from "@/contracts/region";
-import { cartId } from "@/domain/cart";
+import { cartRequest, idempotencyKey } from "@/contracts/cart";
 import { getDb } from "@/server/db/client";
 import { changeCart, readCart } from "@/server/services/cart";
 
+import { cartCookieOptions, customer, sameOrigin } from "../_lib/request";
 import { failure, success } from "../_lib/respond";
 
 const STATUS: Partial<Record<ErrorCode, number>> = {
@@ -19,23 +16,6 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
   LIMIT_EXCEEDED: 409,
   PROMO_INVALID: 422,
 };
-
-async function customer() {
-  const jar = await cookies();
-  const id = cartCookie.safeParse(jar.get(CART_COOKIE)?.value);
-  return {
-    jar,
-    id: id.success ? cartId(id.data) : null,
-    region: parseRegion(jar.get(REGION_COOKIE)?.value),
-  };
-}
-
-/** A cross-site form or script cannot send this site's own origin. */
-function sameOrigin(request: NextRequest): boolean {
-  const origin = request.headers.get("origin");
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  return origin !== null && URL.canParse(origin) && new URL(origin).host === host;
-}
 
 export async function GET(): Promise<Response> {
   const { id, region } = await customer();
@@ -70,13 +50,7 @@ export async function POST(request: NextRequest): Promise<Response> {
       const { code, message, view } = changed.error;
       return failure(STATUS[code] ?? 400, code, message, { cart: view });
     }
-    jar.set(CART_COOKIE, changed.value.id, {
-      httpOnly: true,
-      secure: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: CART_COOKIE_MAX_AGE,
-    });
+    jar.set(CART_COOKIE, changed.value.id, cartCookieOptions);
     return success(changed.value.view);
   } catch (error) {
     console.error("cart: change failed", error);

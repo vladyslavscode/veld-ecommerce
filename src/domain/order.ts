@@ -11,6 +11,9 @@ export const orderId = (value: string): OrderId => value as OrderId;
 
 export type OrderStatus = "pending" | "paid" | "failed" | "refunded";
 
+/** Why a payment was sent back instead of being kept. */
+export type RefundReason = "sold_out" | "limit" | "duplicate" | "amount";
+
 export interface Address {
   readonly name: string;
   readonly line1: string;
@@ -24,6 +27,8 @@ export interface Address {
 export interface OrderLine extends QuotedLine {
   readonly name: string;
   readonly options: VariantOptions;
+  /** Set for preorder lines, which ship apart. */
+  readonly shipWindow?: { readonly from: Date; readonly to: Date };
 }
 
 /** Everything the order page shows. Written once; later catalog changes do not touch it. */
@@ -52,6 +57,9 @@ export interface Order {
   readonly email: string;
   readonly snapshot: OrderSnapshot;
   readonly createdAt: Date;
+  readonly cartVersion: number;
+  readonly paymentId?: string;
+  readonly refundReason?: RefundReason;
 }
 
 /** Drop limits compare this form of the address. */

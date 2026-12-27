@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type { CartId } from "@/domain/cart";
 import { sku, type Sku } from "@/domain/catalog";
+import { orderId } from "@/domain/order";
 import type { Db } from "@/server/db/client";
 import { SEED_STATES } from "@/server/db/seed-data";
 import { createCart } from "@/server/repositories/cart";
-import { commitCart, getStock, releaseCart, reserve } from "@/server/repositories/inventory";
+import { commitOrder, getStock, releaseCart, reserve } from "@/server/repositories/inventory";
 
 import { minutes, NOW, seededDatabase } from "./database";
 
@@ -68,20 +69,22 @@ describe("reservations", () => {
   it("turns a paid reservation into a sale once", async () => {
     const cartId = await newCart(db());
     const item = sku("VF-WL-BLK");
-    await reserve(db(), { cartId, items: [{ sku: item, qty: 2 }], now: NOW });
+    const order = orderId("order-commit");
+    await reserve(db(), { cartId, items: [{ sku: item, qty: 2 }], now: NOW, orderId: order });
 
-    expect(await commitCart(db(), cartId)).toEqual([{ sku: item, qty: 2, source: "stock" }]);
-    expect(await commitCart(db(), cartId)).toEqual([]);
+    expect(await commitOrder(db(), order)).toEqual([{ sku: item, qty: 2, source: "stock" }]);
+    expect(await commitOrder(db(), order)).toEqual([]);
     expect(await counters(db(), item)).toEqual({ onHand: 6, reserved: 0 });
   });
 
   it("reserves preorder units only while nothing is on hand", async () => {
     const id = sku(SEED_STATES.preorder);
     const cartId = await newCart(db());
-    const result = await reserve(db(), { cartId, items: [{ sku: id, qty: 2 }], now: NOW });
+    const order = orderId("order-preorder");
+    const result = await reserve(db(), { cartId, items: [{ sku: id, qty: 2 }], now: NOW, orderId: order });
     expect(result).toMatchObject({ ok: true, value: { items: [{ source: "preorder" }] } });
 
-    await commitCart(db(), cartId);
+    await commitOrder(db(), order);
     expect((await getStock(db(), [id], NOW)).get(id)?.preorder).toMatchObject({ sold: 2, reserved: 0 });
   });
 

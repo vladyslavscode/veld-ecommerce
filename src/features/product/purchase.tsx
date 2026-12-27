@@ -95,7 +95,7 @@ export function Purchase({
       </div>
 
       <div
-        data-buy-bar
+        data-buy-bar="tall"
         className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-4 border-t border-line bg-surface px-4 py-3 lg:static lg:mt-4 lg:flex-col lg:items-stretch lg:border-0 lg:bg-transparent lg:p-0"
       >
         <p className="type-spec text-21 lg:sr-only">{price}</p>
