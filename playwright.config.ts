@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { SOFTWARE_WEBGL_ARGS } from "./scripts/software-webgl.mjs";
+
 const port = 3100;
 
 export default defineConfig({
@@ -13,7 +15,11 @@ export default defineConfig({
     {
       name: "chromium",
       // Locally the installed Edge is used, so no browser download is needed.
-      use: { ...devices["Desktop Chrome"], ...(process.env.CI ? {} : { channel: "msedge" }) },
+      // CI runners have no graphics card, so there the 3D tests draw on the CPU.
+      use: {
+        ...devices["Desktop Chrome"],
+        ...(process.env.CI ? { launchOptions: { args: SOFTWARE_WEBGL_ARGS } } : { channel: "msedge" }),
+      },
     },
   ],
   webServer: {

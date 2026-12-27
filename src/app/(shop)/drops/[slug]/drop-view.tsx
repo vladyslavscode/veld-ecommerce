@@ -11,6 +11,7 @@ import { describePhase, dropPhase } from "@/domain/drop";
 import { formatPrice } from "@/domain/money";
 import { REGION_CURRENCY } from "@/domain/tax";
 import { getAvailability, getCatalog, getDropSchedule } from "@/server/services/catalog";
+import { ContentReady } from "@/ui/first-paint";
 
 import { Buy } from "../../product/[slug]/buy";
 import { DropClock } from "./clock";
@@ -87,6 +88,7 @@ export async function DropView({ params }: Pick<PageProps<"/drops/[slug]">, "par
           </div>
         )}
       </div>
+      <ContentReady />
     </article>
   );
 }

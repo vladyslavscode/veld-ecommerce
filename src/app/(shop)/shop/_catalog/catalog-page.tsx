@@ -12,6 +12,7 @@ import { ResultsBoundary } from "@/features/catalog/results-boundary";
 import { Toolbar } from "@/features/catalog/toolbar";
 import { catalogHref, loadCatalogState, stateFor } from "@/features/catalog/url-state";
 import { cx } from "@/lib/cx";
+import { HoldFirstPaint } from "@/ui/first-paint";
 import { LoadingRegion, Skeleton } from "@/ui/skeleton";
 
 import { Results } from "./results";
@@ -70,6 +71,7 @@ export function CatalogPage({
 }) {
   return (
     <>
+      <HoldFirstPaint />
       <h1 className="type-display text-40">{title}</h1>
       <div className="mt-4">
         {/* The same links without the filters, so the fallback wraps like the real row. */}

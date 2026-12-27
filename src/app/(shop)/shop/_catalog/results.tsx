@@ -13,6 +13,7 @@ import { getAvailability, getCatalog } from "@/server/services/catalog";
 import { cx } from "@/lib/cx";
 import { buttonStyles } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
+import { ContentReady } from "@/ui/first-paint";
 import { Notice } from "@/ui/notice";
 import { Skeleton } from "@/ui/skeleton";
 
@@ -165,6 +166,7 @@ export async function Results({
       ) : (
         <EmptyState title="Nothing here yet">This category has no products at the moment.</EmptyState>
       )}
+      <ContentReady />
     </>
   );
 }

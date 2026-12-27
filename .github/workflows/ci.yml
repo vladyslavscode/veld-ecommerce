@@ -91,7 +91,11 @@ jobs:
       # The build reads the catalog: an unseeded database gives "not found" pages.
       - run: npm run db:setup
       - run: npm run build
+      - run: node scripts/webgl-report.mjs
       - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: e2e-results, path: test-results/, retention-days: 7 }
 
   lighthouse:
     runs-on: ubuntu-latest

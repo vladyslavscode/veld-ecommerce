@@ -13,6 +13,7 @@ import { categoryPath, CATEGORIES } from "@/features/catalog/categories";
 import { compareHref } from "@/features/compare/url-state";
 import { VariantPicker } from "@/features/product/variant-picker";
 import { getAvailability, getDrops, getProduct } from "@/server/services/catalog";
+import { ContentReady } from "@/ui/first-paint";
 
 import { Buy } from "./buy";
 
@@ -104,6 +105,7 @@ export async function ProductView({ params, searchParams }: PageProps<"/product/
           ))}
         </dl>
       </section>
+      <ContentReady />
     </article>
   );
 }

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { brand } from "@/config/brand";
 import { SEED_PRODUCTS } from "@/server/db/seed-data";
 import { getProduct } from "@/server/services/catalog";
+import { HoldFirstPaint } from "@/ui/first-paint";
 import { LoadingRegion, Skeleton } from "@/ui/skeleton";
 
 import { ProductView } from "./product-view";
@@ -29,20 +30,23 @@ export async function generateMetadata({ params }: PageProps<"/product/[slug]">)
 
 export default function ProductPage({ params, searchParams }: PageProps<"/product/[slug]">) {
   return (
-    <Suspense
-      fallback={
-        <LoadingRegion label="Loading the product">
-          <div className="grid gap-8 lg:grid-cols-12">
-            <Skeleton className="aspect-[4/3] w-full lg:col-span-7" />
-            <div className="lg:col-span-5">
-              <Skeleton className="h-10 w-3/4" />
-              <Skeleton className="mt-4 h-48 w-full" />
+    <>
+      <HoldFirstPaint />
+      <Suspense
+        fallback={
+          <LoadingRegion label="Loading the product">
+            <div className="grid gap-8 lg:grid-cols-12">
+              <Skeleton className="aspect-[4/3] w-full lg:col-span-7" />
+              <div className="lg:col-span-5">
+                <Skeleton className="h-10 w-3/4" />
+                <Skeleton className="mt-4 h-48 w-full" />
+              </div>
             </div>
-          </div>
-        </LoadingRegion>
-      }
-    >
-      <ProductView params={params} searchParams={searchParams} />
-    </Suspense>
+          </LoadingRegion>
+        }
+      >
+        <ProductView params={params} searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }

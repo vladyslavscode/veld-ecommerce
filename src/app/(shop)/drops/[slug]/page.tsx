@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { SEED_DROP_SLUGS } from "@/server/db/seed-data";
 import { getDrops } from "@/server/services/catalog";
+import { HoldFirstPaint } from "@/ui/first-paint";
 import { LoadingRegion, Skeleton } from "@/ui/skeleton";
 
 import { DropView } from "./drop-view";
@@ -27,20 +28,23 @@ export async function generateMetadata({ params }: PageProps<"/drops/[slug]">): 
 
 export default function DropPage({ params }: PageProps<"/drops/[slug]">) {
   return (
-    <Suspense
-      fallback={
-        <LoadingRegion label="Loading the drop">
-          <div className="grid gap-8 lg:grid-cols-12">
-            <Skeleton className="aspect-[4/3] w-full lg:col-span-7" />
-            <div className="lg:col-span-5">
-              <Skeleton className="h-10 w-3/4" />
-              <Skeleton className="mt-4 h-64 w-full" />
+    <>
+      <HoldFirstPaint />
+      <Suspense
+        fallback={
+          <LoadingRegion label="Loading the drop">
+            <div className="grid gap-8 lg:grid-cols-12">
+              <Skeleton className="aspect-[4/3] w-full lg:col-span-7" />
+              <div className="lg:col-span-5">
+                <Skeleton className="h-10 w-3/4" />
+                <Skeleton className="mt-4 h-64 w-full" />
+              </div>
             </div>
-          </div>
-        </LoadingRegion>
-      }
-    >
-      <DropView params={params} />
-    </Suspense>
+          </LoadingRegion>
+        }
+      >
+        <DropView params={params} />
+      </Suspense>
+    </>
   );
 }

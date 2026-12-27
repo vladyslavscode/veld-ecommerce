@@ -51,11 +51,13 @@ All settings are optional and listed in [.env.example](.env.example).
 | `npm run lhci` | Lighthouse mobile, 5 runs per page, after `build` |
 | `node scripts/measure.ts <url>` | interaction latency and 3D frame rate against a running server |
 
+CI (`.github/workflows/ci.yml`) runs these on every push to `main`. Its runners have no graphics card, so there the end-to-end tests draw WebGL on the CPU with SwiftShader; `node scripts/webgl-report.mjs` prints what a browser has.
+
 `tests/integration/postgres.test.ts` runs concurrent checkouts against a real server when `TEST_DATABASE_URL` names a test database (it is wiped). Without it the file is skipped.
 
 ## Measured
 
-Lab measurements on a developer machine, not field data and not a deployment. Measured 2026-12-27 on an Intel Core i5-12400F with 16 GB RAM, Windows 11, Node 26.15.1, production build served from `localhost` with a local PGlite database.
+Lab measurements on a developer machine, not field data and not a deployment. Measured 2026-12-27 unless a section says otherwise on an Intel Core i5-12400F with 16 GB RAM, Windows 11, Node 26.15.1, production build served from `localhost` with a local PGlite database.
 
 ### Lighthouse 13.9.0
 
@@ -64,18 +66,18 @@ Lab measurements on a developer machine, not field data and not a deployment. Me
 | Page | Performance | Accessibility | Best practices | SEO | LCP | CLS | TBT |
 |---|---|---|---|---|---|---|---|
 | `/` | 100 | 100 | 100 | 100 | 1.06 s | 0.000 | 29 ms |
-| `/shop` | 99 | 100 | 100 | 100 | **2.11 s** | 0.000 | 37 ms |
+| `/shop` | 100 | 100 | 100 | 100 | 1.21 s | 0.000 | 33 ms |
 | `/product/80mm-f28-standard` | 100 | 100 | 100 | 100 | 1.06 s | 0.000 | 31 ms |
 | `/configure` | 100 | 100 | 100 | n/a | 1.21 s | 0.000 | 27 ms |
-| `/drops/raw-brass-80` | 100 | 100 | 100 | 100 | 1.06 s | 0.000 | 41 ms |
-| `/compare` | 100 | 100 | 100 | 100 | 0.76 s | 0.000 | 34 ms |
-| `/cart`, empty | 100 | 100 | 100 | n/a | 0.76 s | 0.000 | 28 ms |
+| `/drops/raw-brass-80` | 100 | 100 | 100 | 100 | 1.06 s | 0.000 | 53 ms |
+| `/compare` | 100 | 100 | 100 | 100 | 0.76 s | 0.000 | 26 ms |
+| `/cart`, empty | 100 | 100 | 100 | n/a | 0.76 s | 0.000 | 26 ms |
 
-A cart with three items, 11 runs with its cookie: LCP 0.76 to 0.77 s, CLS up to 0.001.
-
-**LCP of a single run is bimodal** on pages whose content streams in (home, catalog, product, configurator, drop): about 1.1 to 1.2 s, or 2.1 to 2.6 s. It is slow when the browser paints the static shell before the content has arrived, and React then holds the content back for about 0.3 s. The median of 5 depends on how the runs fall, so `npm run lhci` fails now and then on these pages; in the run above `/shop` did. Version 1.0 behaves the same: 3 slow runs of 11 on `/shop`, against 4 of 11 in 1.1.
+These Lighthouse figures are from 2026-12-28. A cart with three items, 11 runs with its cookie, measured 2026-12-27: LCP 0.76 to 0.77 s, CLS up to 0.001.
 
 `/configure` and `/cart` are `noindex`, so an SEO score does not apply to them.
+
+**Streamed pages hold their first paint.** React shows streamed content no sooner than 300 ms after a frame that was drawn without it, so a shell painted a few milliseconds early cost about a second of lab LCP: 3 to 4 runs in 11 landed at 2.1 to 2.6 s. The catalog, product, configurator and drop pages now ask the browser to wait for their main content (`<link rel="expect">`, `src/ui/first-paint.tsx`). In 11 runs each afterwards, at most one run per page was still above 2.0 s. The price: on a full page load in a browser that supports it, the loading skeleton is not painted, and a slow database shows as a longer blank screen.
 
 ### Interaction latency and 3D
 
@@ -130,8 +132,8 @@ Without Stripe keys anyone can place a "paid" demo order. Rate limits and the da
 ## Limitations
 
 - Stripe test mode has not been run against Stripe itself. Its tests use stand-in responses.
-- The concurrency tests passed against PostgreSQL 17 in an independent audit of version 1.0; they were not run on the development machine. A hosted database (Neon) has not been tried, and CI has never run: the repository has no remote.
-- The LCP target of 2.0 s is not met in every lab run of the streamed pages, see above.
+- The concurrency tests run in CI against PostgreSQL 17 (GitHub Actions); the development machine has no Postgres. A hosted database (Neon) has not been tried.
+- A single Lighthouse run of a streamed page can still miss the 2.0 s LCP target; the checks use the median of 5.
 - The Content Security Policy allows inline scripts. Nonces would make every page render per request.
 - Rate limits are per client address. They slow down scripts; they do not stop a botnet, and a drop limit can be passed with another email.
 - No accounts, no admin, no emails. An order is opened by its secret link, which also appears in the host's access logs.

@@ -17,6 +17,7 @@ import { DEFAULT_BUILD, loadBuildState } from "@/features/configurator/url-state
 import { getAvailability, getCatalog } from "@/server/services/catalog";
 import { quoteBuild } from "@/server/services/configurator";
 import { EmptyState } from "@/ui/empty-state";
+import { ContentReady } from "@/ui/first-paint";
 import { Notice } from "@/ui/notice";
 import { Status } from "@/ui/status";
 
@@ -193,6 +194,7 @@ export async function Configurator({ searchParams }: Pick<PageProps<"/configure"
           </div>
         </PendingRegion>
       </div>
+      <ContentReady />
     </div>
   );
 }
