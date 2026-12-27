@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 
 import { availabilityResponse } from "@/contracts/availability";
 import { describeAvailability, formatDay, type Availability } from "@/domain/availability";
@@ -30,9 +31,6 @@ function explain(value: Availability): string | undefined {
   }
 }
 
-const actionLabel = (value: Availability | undefined) =>
-  value?.status === "preorder" ? "Preorder" : "Add to cart";
-
 async function fetchAvailability(skus: readonly string[], signal: AbortSignal) {
   const response = await fetch(`/api/availability?skus=${encodeURIComponent(skus.join(","))}`, { signal });
   if (!response.ok) throw new Error(`Availability request failed with ${response.status}`);
@@ -48,11 +46,14 @@ export function Purchase({
   selected,
   price,
   initial,
+  action,
 }: {
   skus: readonly string[];
   selected: string;
   price: string;
   initial: Record<string, Availability> | undefined;
+  /** What to do with the selected version, given its stock. */
+  action: (value: Availability | undefined) => ReactNode;
 }) {
   const { data, isError, isFetching, refetch } = useQuery({
     queryKey: ["availability", ...skus],
@@ -98,15 +99,7 @@ export function Purchase({
         className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-4 border-t border-line bg-surface px-4 py-3 lg:static lg:mt-4 lg:flex-col lg:items-stretch lg:border-0 lg:bg-transparent lg:p-0"
       >
         <p className="type-spec text-21 lg:sr-only">{price}</p>
-        <div className="lg:flex lg:flex-col">
-          {/* The cart arrives in the next build step. */}
-          <Button aria-disabled="true" aria-describedby="cart-note">
-            {actionLabel(value)}
-          </Button>
-          <p id="cart-note" className="mt-1 text-13 text-ink-3">
-            The cart is not built yet.
-          </p>
-        </div>
+        <div className="flex flex-col">{action(value)}</div>
       </div>
     </>
   );

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 
+import { announceCart } from "@/features/cart/channel";
 import { buttonStyles } from "@/ui/button";
 import { CheckIcon, ChevronDownIcon } from "@/ui/icons";
 import { Popover } from "@/ui/popover";
@@ -54,6 +55,8 @@ export function RegionSwitcher({ current, options }: { current: string; options:
       setFailed(true);
       return;
     }
+    // The cart is priced for the region.
+    announceCart({ stale: true });
     const next = options.find((option) => option.value === formData.get("region"));
     if (next) setAnnouncement(`Region set to ${next.name}, prices in ${next.currency}.`);
     document.getElementById(ID)?.hidePopover();

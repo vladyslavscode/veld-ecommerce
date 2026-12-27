@@ -57,7 +57,7 @@ for (const [path, status] of [
 test("a preorder says when it ships and that it is charged at once", async ({ page }) => {
   await page.goto("/product/f45-field-body?sku=BD-F45-SLV");
   await expect(stock(page)).toContainText(/Ships between .+ Charged in full when you order\./);
-  await expect(page.getByRole("button", { name: "Preorder" })).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("button", { name: "Preorder" })).toBeEnabled();
 });
 
 test("an unknown version falls back to the first, an unknown product is not found", async ({ page }) => {

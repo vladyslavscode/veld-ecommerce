@@ -151,6 +151,19 @@ export const cartLines = pgTable(
   ],
 );
 
+/** Idempotency keys of the changes already applied to a cart. */
+export const cartRequests = pgTable(
+  "cart_requests",
+  {
+    cartId: text("cart_id")
+      .notNull()
+      .references(() => carts.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    createdAt: moment("created_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.cartId, t.key] })],
+);
+
 export const reservations = pgTable(
   "reservations",
   {

@@ -18,7 +18,12 @@ export const errorCode = z.enum([
 export type ErrorCode = z.infer<typeof errorCode>;
 
 export const errorBody = z.object({
-  error: z.object({ code: errorCode, message: z.string(), requestId: z.string() }),
+  error: z.object({
+    code: errorCode,
+    message: z.string(),
+    requestId: z.string(),
+    details: z.optional(z.unknown()),
+  }),
 });
 
 export type ErrorBody = z.infer<typeof errorBody>;

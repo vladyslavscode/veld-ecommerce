@@ -9,7 +9,7 @@ import { err, ok, type DomainError, type Result } from "@/domain/result";
 import type { Region } from "@/domain/tax";
 
 import type { Db } from "../db/client";
-import { cartLines, carts } from "../db/schema";
+import { cartLines, cartRequests, carts } from "../db/schema";
 
 type CartRow = typeof carts.$inferSelect;
 
@@ -49,7 +49,12 @@ export async function findCart(db: Db, id: CartId): Promise<Cart | null> {
  * Replaces the cart's content if nobody saved it since `cart.version` was read.
  * Returns the cart with its new version.
  */
-export async function saveCart(db: Db, cart: Cart, now: Date): Promise<Result<Cart, DomainError>> {
+export async function saveCart(
+  db: Db,
+  cart: Cart,
+  now: Date,
+  requestKey?: string,
+): Promise<Result<Cart, DomainError>> {
   return db.transaction(async (tx) => {
     const [row] = await tx
       .update(carts)
@@ -71,6 +76,10 @@ export async function saveCart(db: Db, cart: Cart, now: Date): Promise<Result<Ca
       );
     }
 
+    if (requestKey !== undefined) {
+      await tx.insert(cartRequests).values({ cartId: cart.id, key: requestKey, createdAt: now });
+    }
+
     await tx.delete(cartLines).where(eq(cartLines.cartId, cart.id));
     if (cart.lines.length > 0) {
       await tx.insert(cartLines).values(
@@ -86,4 +95,20 @@ export async function saveCart(db: Db, cart: Cart, now: Date): Promise<Result<Ca
     }
     return ok(toCart(row, cart.lines));
   });
+}
+
+export async function wasApplied(db: Db, id: CartId, requestKey: string): Promise<boolean> {
+  const found = await db
+    .select({ key: cartRequests.key })
+    .from(cartRequests)
+    .where(and(eq(cartRequests.cartId, id), eq(cartRequests.key, requestKey)));
+  return found.length > 0;
+}
+
+export async function countCartUnits(db: Db, id: CartId): Promise<number> {
+  const [row] = await db
+    .select({ units: sql<number>`coalesce(sum(${cartLines.qty}), 0)`.mapWith(Number) })
+    .from(cartLines)
+    .where(eq(cartLines.cartId, id));
+  return row?.units ?? 0;
 }

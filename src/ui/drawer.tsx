@@ -1,33 +1,56 @@
 "use client";
 
 import { Dialog } from "radix-ui";
-import { useLayoutEffect, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { buttonStyles } from "./button";
 import { CloseIcon } from "./icons";
 
-/** A side panel that traps focus and gives it back to its trigger. */
+/**
+ * A side panel that traps focus and gives it back to its trigger. Without a
+ * trigger the caller holds `open` and says where focus returns.
+ */
 export function Drawer({
   trigger,
   title,
   description,
   children,
+  open: held,
+  onOpenChange,
+  returnFocusRef,
 }: {
-  trigger: ReactNode;
+  trigger?: ReactNode;
   title: string;
   description: string;
   children: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  returnFocusRef?: RefObject<HTMLElement | null>;
 }) {
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  const open = held ?? own;
+  const setOpen = onOpenChange ?? setOwn;
   // Next keeps hidden routes mounted; a drawer must not be open on the way back.
-  useLayoutEffect(() => () => setOpen(false), []);
+  const close = useRef(setOpen);
+  useLayoutEffect(() => {
+    close.current = setOpen;
+  });
+  useLayoutEffect(() => () => close.current(false), []);
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
+      {trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
       <Dialog.Portal>
         <Dialog.Overlay className="drawer-overlay fixed inset-0 bg-ink/40" />
-        <Dialog.Content className="drawer-panel fixed inset-y-0 right-0 flex w-full max-w-md flex-col bg-surface shadow-overlay">
+        <Dialog.Content
+          className="drawer-panel fixed inset-y-0 right-0 flex w-full max-w-md flex-col bg-surface shadow-overlay"
+          onCloseAutoFocus={(event) => {
+            const target = returnFocusRef?.current;
+            if (!target?.isConnected) return;
+            event.preventDefault();
+            target.focus();
+          }}
+        >
           <div className="flex items-center justify-between gap-4 border-b border-line px-4 py-3">
             <Dialog.Title className="type-display text-21">{title}</Dialog.Title>
             <Dialog.Close className={buttonStyles("quiet")} aria-label="Close">

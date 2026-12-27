@@ -5,6 +5,7 @@ import { brand } from "@/config/brand";
 import { buttonStyles } from "@/ui/button";
 import { Skeleton } from "@/ui/skeleton";
 
+import { CartSlot } from "./cart-slot";
 import { CART_LINK, NAV_LINKS } from "./links";
 import { NavLink } from "./nav-link";
 import { RegionSlot } from "./region-slot";
@@ -47,7 +48,15 @@ export function Header() {
           <Suspense fallback={<Skeleton className="h-11 w-28" />}>
             <RegionSlot />
           </Suspense>
-          <HeaderLink {...CART_LINK} />
+          <Suspense
+            fallback={
+              <Link href={CART_LINK.href} className={navStyles}>
+                {CART_LINK.label}
+              </Link>
+            }
+          >
+            <CartSlot className={navStyles} />
+          </Suspense>
         </div>
       </div>
     </header>

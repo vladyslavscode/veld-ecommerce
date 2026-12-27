@@ -133,3 +133,20 @@ export function checkDropLimit(drop: Drop, requested: number, held: number): Res
     remaining,
   });
 }
+
+/** How many units one customer could buy right now, drop limit not counted. */
+export function sellableUnits(input: AvailabilityInput): number {
+  const value = availability(input);
+  switch (value.status) {
+    case "in_stock":
+      return availableUnits(input.inventory);
+    case "low_stock":
+    case "drop_live":
+    case "preorder":
+      return value.left;
+    case "drop_upcoming":
+    case "reserved_out":
+    case "sold_out":
+      return 0;
+  }
+}

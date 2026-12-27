@@ -210,3 +210,10 @@ export async function commitCart(db: Db, cartId: CartId): Promise<Held[]> {
     return toHeld(committed);
   });
 }
+
+/** Which of the SKUs are drops. Read apart from stock, so promotions survive a stock failure. */
+export async function findDropSkus(db: Db, skus: readonly Sku[]): Promise<Set<Sku>> {
+  if (skus.length === 0) return new Set();
+  const rows = await db.select({ sku: drops.sku }).from(drops).where(inArray(drops.sku, [...skus]));
+  return new Set(rows.map((row) => sku(row.sku)));
+}

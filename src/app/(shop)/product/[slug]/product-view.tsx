@@ -10,9 +10,10 @@ import { priceIn, renderPath, variantLabel } from "@/domain/catalog";
 import { formatPrice } from "@/domain/money";
 import { REGION_CURRENCY } from "@/domain/tax";
 import { categoryPath, CATEGORIES } from "@/features/catalog/categories";
-import { Purchase } from "@/features/product/purchase";
 import { VariantPicker } from "@/features/product/variant-picker";
 import { getAvailability, getProduct } from "@/server/services/catalog";
+
+import { Buy } from "./buy";
 
 export async function ProductView({ params, searchParams }: PageProps<"/product/[slug]">) {
   const { slug } = await params;
@@ -63,7 +64,7 @@ export async function ProductView({ params, searchParams }: PageProps<"/product/
           <p className="text-13 text-ink-3">{REGION_LABELS[region].note}</p>
         </div>
         <VariantPicker slug={product.slug} variants={variants} selected={selected} currency={currency} />
-        <Purchase
+        <Buy
           skus={skus}
           selected={selected.sku}
           price={price}

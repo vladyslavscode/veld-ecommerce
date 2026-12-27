@@ -1,23 +1,24 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Suspense } from "react";
 
-import { buttonStyles } from "@/ui/button";
-import { EmptyState } from "@/ui/empty-state";
+import { CartContents } from "@/features/cart/cart-view";
+import { LoadingRegion, Skeleton } from "@/ui/skeleton";
 
 export const metadata: Metadata = { title: "Cart", robots: { index: false } };
 
 export default function CartPage() {
   return (
-    <EmptyState
-      as="h1"
-      title="Cart"
-      action={
-        <Link href="/" className={buttonStyles("secondary")}>
-          Go to the home page
-        </Link>
-      }
-    >
-      Your cart is empty. Adding products is not built yet.
-    </EmptyState>
+    <div className="mx-auto max-w-2xl">
+      <h1 className="type-display mb-4 text-40">Cart</h1>
+      <Suspense
+        fallback={
+          <LoadingRegion label="Loading the cart">
+            <Skeleton className="h-24 w-full" />
+          </LoadingRegion>
+        }
+      >
+        <CartContents />
+      </Suspense>
+    </div>
   );
 }
