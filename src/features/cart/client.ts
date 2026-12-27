@@ -144,6 +144,7 @@ const MESSAGES: Partial<Record<ErrorCode, string>> = {
   PROMO_INVALID: "That code does not exist.",
   NOT_FOUND: "This item is no longer available.",
   INCOMPATIBLE_BUILD: "These parts do not work together. The cart was not changed.",
+  RATE_LIMITED: "Too many changes from your connection. Wait a minute and try again.",
 };
 
 export const errorMessage = (error: Error): string =>

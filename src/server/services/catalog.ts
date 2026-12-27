@@ -8,6 +8,7 @@ import type { Sku } from "@/domain/catalog";
 import type { DropRelease } from "@/domain/drop";
 
 import { getDb } from "../db/client";
+import { errorText, log } from "../observability/log";
 import { findProductBySlug, listProducts, type CatalogEntry, type CatalogQuery } from "../repositories/catalog";
 import { listDrops } from "../repositories/drop";
 import { getStock } from "../repositories/inventory";
@@ -44,7 +45,7 @@ export async function getAvailability(skus: readonly Sku[], now: Date): Promise<
     const stock = await getStock(await getDb(), skus, now);
     return new Map([...stock].map(([id, entry]) => [id, availability({ ...entry, now })]));
   } catch (error) {
-    console.error("Stock lookup failed", error);
+    log("error", "catalog.stock_read_failed", { error: errorText(error) });
     return null;
   }
 }

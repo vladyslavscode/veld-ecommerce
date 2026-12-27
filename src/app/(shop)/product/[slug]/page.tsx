@@ -2,10 +2,18 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { brand } from "@/config/brand";
+import { SEED_PRODUCTS } from "@/server/db/seed-data";
 import { getProduct } from "@/server/services/catalog";
 import { LoadingRegion, Skeleton } from "@/ui/skeleton";
 
 import { ProductView } from "./product-view";
+
+// Known slugs get their title and description into the prerendered <head>. They
+// come from the seed, not the database: `next dev` runs this in another process,
+// and a local PGlite folder can be open in one only.
+export function generateStaticParams() {
+  return SEED_PRODUCTS.map(({ slug }) => ({ slug }));
+}
 
 export async function generateMetadata({ params }: PageProps<"/product/[slug]">): Promise<Metadata> {
   const entry = await getProduct((await params).slug);

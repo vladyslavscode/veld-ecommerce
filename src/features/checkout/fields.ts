@@ -24,3 +24,12 @@ export function restoreFields(root: HTMLElement): void {
     // A broken entry is ignored.
   }
 }
+
+/** After payment the address has no reason to stay in the tab. */
+export function clearFields(): void {
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    // Storage can be switched off.
+  }
+}

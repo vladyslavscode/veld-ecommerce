@@ -1,10 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { SEED_DROP_SLUGS } from "@/server/db/seed-data";
 import { getDrops } from "@/server/services/catalog";
 import { LoadingRegion, Skeleton } from "@/ui/skeleton";
 
 import { DropView } from "./drop-view";
+
+// Known slugs get their title and description into the prerendered <head>; the
+// schedule itself is still read per request. From the seed, not the database:
+// see the product page.
+export function generateStaticParams() {
+  return Object.values(SEED_DROP_SLUGS).map((slug) => ({ slug }));
+}
 
 export async function generateMetadata({ params }: PageProps<"/drops/[slug]">): Promise<Metadata> {
   const { slug } = await params;

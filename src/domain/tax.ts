@@ -7,12 +7,14 @@ export const REGION_CURRENCY: Readonly<Record<Region, Currency>> = { US: "USD", 
 export type EuCountry = "DE" | "FR" | "NL" | "IE" | "ES" | "IT" | "SE";
 
 /**
- * Demonstration rates, not checked against official sources. US figures are
- * state base rates only: county and city taxes are ignored. A real store needs
- * Stripe Tax or an equivalent service.
+ * Demonstration rates. Standard VAT was compared with europa.eu "Your Europe"
+ * and gov.uk, US state rates with the Tax Foundation's midyear 2026 table (not an
+ * official source) and DC's Office of Tax and Revenue. US figures are state base
+ * rates only: county and city taxes are ignored. A real store needs Stripe Tax or
+ * an equivalent service.
  */
 export const TAX_TABLE = {
-  compiledOn: "2026-12-27",
+  checkedOn: "2026-12-27",
   uk: 200_000,
   eu: {
     DE: 190_000,
@@ -24,7 +26,7 @@ export const TAX_TABLE = {
     SE: 250_000,
   } satisfies Record<EuCountry, Ppm>,
   us: {
-    AL: 40_000, AK: 0, AZ: 56_000, AR: 65_000, CA: 72_500, CO: 29_000, CT: 63_500, DE: 0, DC: 65_000,
+    AL: 40_000, AK: 0, AZ: 56_000, AR: 65_000, CA: 72_500, CO: 29_000, CT: 63_500, DE: 0, DC: 60_000,
     FL: 60_000, GA: 40_000, HI: 40_000, ID: 60_000, IL: 62_500, IN: 70_000, IA: 60_000, KS: 65_000,
     KY: 60_000, LA: 50_000, ME: 55_000, MD: 60_000, MA: 62_500, MI: 60_000, MN: 68_750, MS: 70_000,
     MO: 42_250, MT: 0, NE: 55_000, NV: 68_500, NH: 0, NJ: 66_250, NM: 48_750, NY: 40_000, NC: 47_500,

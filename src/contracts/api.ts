@@ -12,6 +12,7 @@ export const errorCode = z.enum([
   "PRICE_CHANGED",
   "RESERVATION_EXPIRED",
   "PAYMENT_FAILED",
+  "RATE_LIMITED",
   "INTERNAL",
 ]);
 

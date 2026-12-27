@@ -6,6 +6,7 @@ import { cartCookie } from "@/contracts/cart";
 import { cartId } from "@/domain/cart";
 import { CartButton } from "@/features/cart/cart-button";
 import { getDb } from "@/server/db/client";
+import { errorText, log } from "@/server/observability/log";
 import { countCartUnits } from "@/server/repositories/cart";
 
 async function unitsInCart(): Promise<number> {
@@ -17,7 +18,7 @@ async function unitsInCart(): Promise<number> {
     return await countCartUnits(await getDb(), cartId(id.data));
   } catch (error) {
     // The header works without a count; the cart itself reports failures.
-    console.error("header: cart count could not be read", error);
+    log("error", "header.cart_count_failed", { error: errorText(error) });
     return 0;
   }
 }

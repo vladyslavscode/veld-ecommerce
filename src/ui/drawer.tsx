@@ -35,7 +35,18 @@ export function Drawer({
   useLayoutEffect(() => {
     close.current = setOpen;
   });
-  useLayoutEffect(() => () => close.current(false), []);
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      // Strict Mode runs this and then the effect again at once; only a drawer
+      // that is still gone a moment later was really hidden.
+      queueMicrotask(() => {
+        if (!mounted.current) close.current(false);
+      });
+    };
+  }, []);
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>

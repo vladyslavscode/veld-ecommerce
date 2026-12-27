@@ -233,3 +233,10 @@ export const orderLines = pgTable(
   },
   (t) => [primaryKey({ columns: [t.orderId, t.lineNo] }), index("order_lines_sku_idx").on(t.sku)],
 );
+
+/** Requests per client in the current window. `key` holds a hash, not the address. */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  windowStart: moment("window_start").notNull(),
+  hits: integer("hits").notNull(),
+});

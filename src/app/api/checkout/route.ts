@@ -4,14 +4,14 @@ import type { ErrorCode } from "@/contracts/api";
 import { idempotencyKey } from "@/contracts/cart";
 import { addressFor, checkoutSource, startRequest } from "@/contracts/checkout";
 import { getDb } from "@/server/db/client";
-import { errorText, log } from "@/server/observability/log";
 import { findCart } from "@/server/repositories/cart";
 import { viewCart } from "@/server/services/cart";
 import { destinationOf, startCheckout } from "@/server/services/checkout";
 import { paymentProvider } from "@/server/services/payments";
 
 import { customer, sameOrigin } from "../_lib/request";
-import { failure, success } from "../_lib/respond";
+import { limited } from "../_lib/limit";
+import { crash, failure, success } from "../_lib/respond";
 
 const STATUS: Partial<Record<ErrorCode, number>> = {
   NOT_FOUND: 409,
@@ -45,13 +45,15 @@ export async function GET(request: NextRequest): Promise<Response> {
     const cart = id ? await findCart(db, id) : null;
     return success(await viewCart(db, cart, region, new Date(), destination));
   } catch (error) {
-    log("error", "checkout.summary_failed", { error: errorText(error) });
-    return failure(500, "INTERNAL", "The order could not be priced.");
+    return crash("checkout.summary_failed", error, "The order could not be priced.");
   }
 }
 
 export async function POST(request: NextRequest): Promise<Response> {
   if (!sameOrigin(request)) return failure(403, "VALIDATION", "Requests must come from this site.");
+
+  const refused = await limited(request, "checkout");
+  if (refused) return refused;
 
   const key = idempotencyKey.safeParse(request.headers.get("idempotency-key"));
   const body = startRequest.safeParse(await request.json().catch(() => null));
@@ -81,7 +83,6 @@ export async function POST(request: NextRequest): Promise<Response> {
     }
     return success(started.value);
   } catch (error) {
-    log("error", "checkout.failed", { error: errorText(error) });
-    return failure(500, "INTERNAL", "Checkout did not start. Nothing was charged.");
+    return crash("checkout.failed", error, "Checkout did not start. Nothing was charged.");
   }
 }

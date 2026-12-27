@@ -1,10 +1,10 @@
 import { env } from "@/config/env";
 import { getDb } from "@/server/db/client";
-import { errorText, log } from "@/server/observability/log";
+import { log } from "@/server/observability/log";
 import { handlePaymentEvent, paymentProvider } from "@/server/services/payments";
 import { parseEvent, verifySignature } from "@/server/services/stripe";
 
-import { failure, success } from "../../_lib/respond";
+import { crash, failure, success } from "../../_lib/respond";
 
 /** Stripe's events. No origin or cookie: the signature over the raw body is the proof. */
 export async function POST(request: Request): Promise<Response> {
@@ -24,7 +24,6 @@ export async function POST(request: Request): Promise<Response> {
     return success({ outcome });
   } catch (error) {
     // Stripe delivers the event again after a failure.
-    log("error", "webhook.failed", { error: errorText(error) });
-    return failure(500, "INTERNAL", "The event was not processed.");
+    return crash("webhook.failed", error, "The event was not processed.");
   }
 }

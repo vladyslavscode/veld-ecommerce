@@ -3,9 +3,11 @@ import { Archivo } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { brand } from "@/config/brand";
+import { env } from "@/config/env";
 
 import { Footer } from "./_shell/footer";
 import { Header } from "./_shell/header";
+import { WebVitals } from "./_shell/web-vitals";
 
 import "./globals.css";
 
@@ -16,6 +18,8 @@ const archivo = Archivo({
 });
 
 export const metadata: Metadata = {
+  // Canonical links must be absolute. Read at build time.
+  metadataBase: new URL(env.APP_ORIGIN ?? "http://localhost:3000"),
   title: { default: brand.name, template: `%s · ${brand.name}` },
   description: brand.tagline,
 };
@@ -32,6 +36,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {children}
         </main>
         <Footer />
+        <WebVitals />
       </body>
     </html>
   );

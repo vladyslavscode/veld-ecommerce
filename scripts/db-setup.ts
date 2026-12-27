@@ -3,16 +3,21 @@
 import { rm } from "node:fs/promises";
 
 import { env } from "@/config/env";
-import { openDatabase } from "@/server/db/client";
+import { openDatabase, openPostgres } from "@/server/db/client";
 import { isSeeded, seed } from "@/server/db/seed";
 
-if (process.argv.includes("--reset")) await rm(env.PGLITE_DIR, { recursive: true, force: true });
+const reset = process.argv.includes("--reset");
+if (reset && env.DATABASE_URL) throw new Error("--reset only rebuilds the local database. Unset DATABASE_URL.");
+if (reset) await rm(env.PGLITE_DIR, { recursive: true, force: true });
 
-const { db, close } = await openDatabase(env.PGLITE_DIR);
+const { db, close } = env.DATABASE_URL
+  ? await openPostgres(env.DATABASE_URL, { applyMigrations: true })
+  : await openDatabase(env.PGLITE_DIR);
 try {
   const seeded = await isSeeded(db);
   if (!seeded) await seed(db, new Date());
-  console.log(`Database ${env.PGLITE_DIR}: ${seeded ? "up to date" : "created and seeded"}.`);
+  // The connection string holds a password, so it is not printed.
+  console.log(`Database ${env.DATABASE_URL ? "DATABASE_URL" : env.PGLITE_DIR}: ${seeded ? "up to date" : "created and seeded"}.`);
 } finally {
   await close();
 }

@@ -16,7 +16,7 @@ const layer = (from, allowed) => ({
 export default defineConfig([
   ...nextVitals,
   ...nextTypescript,
-  globalIgnores([".next/**", "out/**", "coverage/**", "playwright-report/**", "test-results/**", "next-env.d.ts"]),
+  globalIgnores([".next/**", "out/**", "coverage/**", "playwright-report/**", "test-results/**", ".lighthouseci/**", "next-env.d.ts"]),
   {
     files: ["**/*.{ts,tsx}"],
     plugins: { boundaries },
@@ -24,6 +24,8 @@ export default defineConfig([
       "import/resolver": {
         typescript: { project: fileURLToPath(new URL("./tsconfig.json", import.meta.url)) },
       },
+      // Next looks for this file at the root of src; it is composition, like a route.
+      "boundaries/files": [{ pattern: "src/instrumentation.ts", category: "instrumentation" }],
       "boundaries/elements": [
         { type: "app", pattern: "src/app" },
         { type: "config", pattern: "src/config" },
@@ -64,6 +66,10 @@ export default defineConfig([
               allow: { to: element("three"), dependency: { nodeKind: "dynamic-import" } },
             },
             layer("scripts", ["scripts", "config", "domain", "contracts", "server", "lib", "three"]),
+            {
+              from: { file: { categories: "instrumentation" } },
+              allow: { to: element(["config", "server"]) },
+            },
             layer("tests", ["tests", "app", "config", "domain", "contracts", "server", "feature", "ui", "lib", "three"]),
           ],
         },

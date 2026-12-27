@@ -4,6 +4,7 @@ import { connection } from "next/server";
 
 import { renderPath } from "@/domain/catalog";
 import { currentDrops, describePhase } from "@/domain/drop";
+import { errorText, log } from "@/server/observability/log";
 import { getCatalog, getDropSchedule } from "@/server/services/catalog";
 
 /** Open and announced drops. Nothing when there is none; a failure does not take the page down. */
@@ -11,7 +12,7 @@ export async function HomeDrops() {
   // Which drops are open depends on the clock and the schedule, so both are read for a request.
   await connection();
   const data = await Promise.all([getDropSchedule(), getCatalog({})]).catch((error: unknown) => {
-    console.error("Drops could not be read", error);
+    log("error", "home.drops_read_failed", { error: errorText(error) });
     return null;
   });
   if (!data) return null;

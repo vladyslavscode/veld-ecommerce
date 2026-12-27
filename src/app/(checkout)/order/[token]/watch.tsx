@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { announceCart } from "@/features/cart/channel";
+import { clearFields } from "@/features/checkout/fields";
 
 const EVERY_MS = 2000;
 const TRIES = 15;
@@ -27,6 +28,7 @@ export function AwaitPayment() {
 export function CartSync({ count }: { count: number }) {
   const router = useRouter();
   useEffect(() => {
+    clearFields();
     announceCart({ count, stale: true });
     router.refresh();
   }, [count, router]);

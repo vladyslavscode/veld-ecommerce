@@ -46,6 +46,7 @@ const MESSAGES: Partial<Record<ErrorCode, string>> = {
   NOT_FOUND: "An item in your cart is no longer sold.",
   VALIDATION: "Check the order and the form, then continue again.",
   RESERVATION_EXPIRED: "This payment attempt is no longer open. Continue to hold your items again.",
+  RATE_LIMITED: "Too many attempts from your connection. Wait a few minutes and continue again.",
   PAYMENT_FAILED: "The payment could not be completed. You have not been charged twice.",
 };
 

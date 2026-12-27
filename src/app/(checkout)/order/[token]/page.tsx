@@ -64,7 +64,7 @@ async function OrderDetails({ params }: { params: PageProps<"/order/[token]">["p
   return (
     <>
       <h1 className="type-display text-40">{TITLES[status]}</h1>
-      <p className="mt-2 text-ink-2">Order {order.id.slice(0, 8).toUpperCase()}. Keep this link: it is the only way back.</p>
+      <p className="mt-2 text-ink-2">Order {order.id.slice(0, 8).toUpperCase()}. Keep this link: it is the only way back, and it stops working after 30 days.</p>
 
       <div className="mt-4" role="status">
         {status === "paid" && (

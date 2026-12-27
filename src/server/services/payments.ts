@@ -34,6 +34,8 @@ export interface PaymentProvider {
   cancel(paymentId: string): Promise<boolean>;
   /** Safe to repeat. */
   refund(paymentId: string, orderId: OrderId): Promise<void>;
+  /** The event a finished payment should have sent, or `null` while it is open. */
+  lookup?(paymentId: string): Promise<PaymentEvent | null>;
 }
 
 export interface PaymentEvent {

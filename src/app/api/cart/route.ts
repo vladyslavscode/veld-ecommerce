@@ -7,7 +7,8 @@ import { getDb } from "@/server/db/client";
 import { changeCart, readCart } from "@/server/services/cart";
 
 import { cartCookieOptions, customer, sameOrigin } from "../_lib/request";
-import { failure, success } from "../_lib/respond";
+import { limited } from "../_lib/limit";
+import { crash, failure, success } from "../_lib/respond";
 
 const STATUS: Partial<Record<ErrorCode, number>> = {
   NOT_FOUND: 404,
@@ -22,8 +23,7 @@ export async function GET(): Promise<Response> {
   try {
     return success(await readCart(await getDb(), id, region, new Date()));
   } catch (error) {
-    console.error("cart: read failed", error);
-    return failure(500, "INTERNAL", "The cart could not be read.");
+    return crash("cart.read_failed", error, "The cart could not be read.");
   }
 }
 
@@ -37,13 +37,20 @@ export async function POST(request: NextRequest): Promise<Response> {
   }
 
   const { jar, id, region } = await customer();
+  const { action } = body.data;
+  const refused =
+    (await limited(request, "cartChange")) ??
+    (id === null ? await limited(request, "newCart") : null) ??
+    (action.type === "promo" && action.code !== null ? await limited(request, "promo") : null);
+  if (refused) return refused;
+
   try {
     const changed = await changeCart(await getDb(), {
       id,
       region,
       requestKey: key.data,
       version: body.data.version,
-      action: body.data.action,
+      action,
       now: new Date(),
     });
     if (!changed.ok) {
@@ -53,7 +60,6 @@ export async function POST(request: NextRequest): Promise<Response> {
     jar.set(CART_COOKIE, changed.value.id, cartCookieOptions);
     return success(changed.value.view);
   } catch (error) {
-    console.error("cart: change failed", error);
-    return failure(500, "INTERNAL", "The cart was not changed.");
+    return crash("cart.change_failed", error, "The cart was not changed.");
   }
 }

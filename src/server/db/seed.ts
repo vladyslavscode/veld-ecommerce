@@ -14,7 +14,7 @@ import {
   reservations,
   variants,
 } from "./schema";
-import { DEFAULT_STOCK, SEED_PRODUCTS, SEED_STATES } from "./seed-data";
+import { DEFAULT_STOCK, SEED_DROP_SLUGS, SEED_PRODUCTS, SEED_STATES } from "./seed-data";
 
 const DAY = 24 * 60 * 60 * 1000;
 const SEED_CART = "00000000-0000-4000-8000-000000000001";
@@ -66,7 +66,7 @@ export async function seed(db: Db, now: Date): Promise<void> {
 
     await tx.insert(drops).values([
       {
-        slug: "raw-brass-80",
+        slug: SEED_DROP_SLUGS.live,
         name: "Raw Brass 80mm",
         sku: SEED_STATES.liveDrop,
         startsAt: at(-1),
@@ -75,7 +75,7 @@ export async function seed(db: Db, now: Date): Promise<void> {
         perCustomerLimit: 2,
       },
       {
-        slug: "signal-yellow-m9",
+        slug: SEED_DROP_SLUGS.upcoming,
         name: "Signal Yellow M9",
         sku: SEED_STATES.upcomingDrop,
         startsAt: at(7),

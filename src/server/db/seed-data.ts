@@ -293,6 +293,9 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
 ];
 
 /** Variants that take part in a drop, a preorder or the seeded checkout. */
+/** Addresses of the two seeded drops, also the drop pages rendered ahead. */
+export const SEED_DROP_SLUGS = { live: "raw-brass-80", upcoming: "signal-yellow-m9" } as const;
+
 export const SEED_STATES = {
   liveDrop: "LN-80-BRS",
   upcomingDrop: "BD-M9-YEL",

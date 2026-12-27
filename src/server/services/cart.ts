@@ -24,6 +24,7 @@ import { err, ok, type Result } from "@/domain/result";
 import { REGION_CURRENCY, type Destination, type Region } from "@/domain/tax";
 
 import type { Db } from "../db/client";
+import { errorText, log } from "../observability/log";
 import { createCart, findCart, saveCart, wasApplied } from "../repositories/cart";
 import { findParts } from "../repositories/catalog";
 import { findDropSkus, getStock, heldByCart, type Stock } from "../repositories/inventory";
@@ -62,7 +63,7 @@ async function readStock(
   try {
     return await stockFor(db, cartId, skus, now);
   } catch (error) {
-    console.error("cart: stock could not be read", error);
+    log("error", "cart.stock_read_failed", { error: errorText(error) });
     return null;
   }
 }

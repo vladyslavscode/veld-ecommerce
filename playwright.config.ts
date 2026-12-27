@@ -20,7 +20,7 @@ export default defineConfig({
     // A database of its own, recreated each run: the dev server holds the other one.
     command: `npm run db:reset && npm run start -- --port ${port}`,
     // Empty Stripe variables override .env.local: e2e always pays with the demo provider.
-    env: { PGLITE_DIR: ".data/e2e", STRIPE_SECRET_KEY: "", STRIPE_PUBLISHABLE_KEY: "", STRIPE_WEBHOOK_SECRET: "" },
+    env: { PGLITE_DIR: ".data/e2e", DATABASE_URL: "", APP_ORIGIN: "", SENTRY_DSN: "", STRIPE_SECRET_KEY: "", STRIPE_PUBLISHABLE_KEY: "", STRIPE_WEBHOOK_SECRET: "" },
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
   },

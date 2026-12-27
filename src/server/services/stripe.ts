@@ -28,20 +28,22 @@ export interface StripeKeys {
 }
 
 export function stripeProvider({ secretKey, publishableKey }: StripeKeys, send: typeof fetch = fetch): PaymentProvider {
-  async function post(path: string, form: Record<string, string>, key?: string) {
+  async function call(path: string, init: RequestInit & { headers?: Record<string, string> }) {
     const response = await send(`${API}${path}`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${secretKey}`,
-        "Content-Type": "application/x-www-form-urlencoded",
-        ...(key && { "Idempotency-Key": key }),
-      },
-      body: new URLSearchParams(form).toString(),
+      ...init,
+      headers: { Authorization: `Bearer ${secretKey}`, ...init.headers },
       signal: AbortSignal.timeout(15_000),
     });
     const body: unknown = await response.json().catch(() => null);
     return { ok: response.ok, status: response.status, body };
   }
+
+  const post = (path: string, form: Record<string, string>, key?: string) =>
+    call(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", ...(key && { "Idempotency-Key": key }) },
+      body: new URLSearchParams(form).toString(),
+    });
 
   const problem = (status: number, body: unknown) => {
     const parsed = failureShape.safeParse(body);
@@ -49,6 +51,14 @@ export function stripeProvider({ secretKey, publishableKey }: StripeKeys, send: 
   };
 
   return {
+    async lookup(paymentId) {
+      const { ok, status, body } = await call(`/payment_intents/${encodeURIComponent(paymentId)}`, { method: "GET" });
+      if (!ok) throw problem(status, body);
+      const found = intentStateShape.parse(body);
+      if (found.status !== "succeeded" && found.status !== "canceled") return null;
+      return toEvent(`reconcile_${found.id}_${found.status}`, found.status, found);
+    },
+
     async create({ orderId: order, amount }) {
       // The same order always gets the same intent back, never a second one.
       const { ok, status, body } = await post(
@@ -127,18 +137,23 @@ const intentEventShape = z.object({
   metadata: z.object({ order_id: z.string().optional() }).optional(),
 });
 
-/** The event in a verified body, or `null` for kinds the store does not act on. */
-export function parseEvent(payload: string): PaymentEvent | null {
-  const event = eventShape.parse(JSON.parse(payload));
-  const type = TYPES[event.type];
-  if (!type) return null;
-  const intent = intentEventShape.parse(event.data.object);
+const intentStateShape = intentEventShape.extend({ status: z.string() });
+
+function toEvent(id: string, type: PaymentEvent["type"], intent: z.infer<typeof intentEventShape>): PaymentEvent {
   return {
-    id: event.id,
+    id,
     type,
     paymentId: intent.id,
     amount: intent.amount,
     currency: intent.currency.toUpperCase(),
     ...(intent.metadata?.order_id && { orderId: orderId(intent.metadata.order_id) }),
   };
+}
+
+/** The event in a verified body, or `null` for kinds the store does not act on. */
+export function parseEvent(payload: string): PaymentEvent | null {
+  const event = eventShape.parse(JSON.parse(payload));
+  const type = TYPES[event.type];
+  if (!type) return null;
+  return toEvent(event.id, type, intentEventShape.parse(event.data.object));
 }

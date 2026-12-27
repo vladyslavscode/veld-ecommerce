@@ -74,7 +74,13 @@ const expired = (skus: readonly Sku[], now: Date) =>
 /** Stock per SKU, after freeing expired reservations. Unknown SKUs are absent. */
 export async function getStock(db: Db, skus: readonly Sku[], now: Date): Promise<Map<Sku, Stock>> {
   if (skus.length === 0) return new Map();
-  await db.transaction((tx) => release(tx, expired(skus, now)));
+  // Looked at first: at a drop most reads find nothing to free and need no transaction.
+  const [stale] = await db
+    .select({ id: reservations.id })
+    .from(reservations)
+    .where(and(eq(reservations.status, "active"), expired(skus, now)))
+    .limit(1);
+  if (stale) await db.transaction((tx) => release(tx, expired(skus, now)));
 
   const rows = await db
     .select()

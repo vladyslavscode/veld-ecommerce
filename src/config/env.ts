@@ -6,6 +6,14 @@ const optional = (pattern: RegExp, expected: string) =>
 
 const schema = z
   .object({
+    /** A hosted Postgres (Neon or any other). Without it the store uses PGlite. */
+    DATABASE_URL: optional(/^postgres(ql)?:\/\//, "Use a postgres:// connection string."),
+    /** The public address, so the origin check does not rest on forwarded headers. */
+    APP_ORIGIN: optional(/^https?:\/\/[^/]+\/?$/, "Use an origin like https://shop.example."),
+    /** Opens `/api/cron/maintenance` to a caller that sends it. */
+    CRON_SECRET: optional(/^.{16,}$/, "Use at least 16 characters."),
+    /** Errors are also sent to Sentry when set. */
+    SENTRY_DSN: optional(/^https:\/\/[^@/]+@[^/]+\/\d+$/, "Use a Sentry DSN."),
     /** Folder of the local PGlite database. */
     PGLITE_DIR: z.string().min(1).default(".data/pglite"),
     // Test mode only: a live key stops the process.
