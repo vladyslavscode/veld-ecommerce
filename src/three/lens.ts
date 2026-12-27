@@ -17,6 +17,9 @@ export interface LensParams {
   length: number;
 }
 
+/** Outer finish of a barrel. */
+export type LensFinish = "black" | "silver" | "brass";
+
 export const LENS_80: LensParams = {
   focalLength: 80,
   maxAperture: "2.8",
@@ -40,7 +43,10 @@ function element(radius: number, z: number, thickness: number, front: number, ba
 }
 
 /** Lens with the flange at z = 0 and the front element towards +Z. Units: mm. */
-export function createLens(m: Materials, params: LensParams = LENS_80): Group {
+export function createLens(m: Materials, params: LensParams = LENS_80, finish: LensFinish = "black"): Group {
+  const shell = m[finish];
+  const trim = finish === "brass" ? m.brass : m.silver;
+  const mark = finish === "black" ? m.white : m.ink;
   const { focalLength, maxAperture, mount, apertures, metres, frontRadius, length } = params;
   const lens = new Group();
   const { throat, flange, lugs } = V1_MOUNT;
@@ -59,15 +65,15 @@ export function createLens(m: Materials, params: LensParams = LENS_80): Group {
 
   // Barrel, back to front: base, aperture ring, index sleeve, focus ring, nose.
   lens.add(
-    part(turned([[clear + 2, 2.2], [36.5, 2.2], [37.5, 7], [37.5, 8], [clear + 2, 8]], 0.4), m.black),
-    part(turned([[clear + 2, 8.4], [38, 8.4], [38, 8.9], [37, 8.9], [37, 12.4], [37, 20.6], [clear + 2, 20.6]], 0.35), m.black),
-    part(fluted(38.8, [8.7, 14.2], 32, 1.5), m.black),
-    part(turned([[clear + 2, 21], [36.6, 21], [36.6, 29.4], [clear + 2, 29.4]], 0.3), m.silver),
-    part(turned([[clear + 2, 29.8], [38.2, 29.8], [38.2, 38.6], [clear + 2, 38.6]], 0.35), m.black),
-    part(turned([[clear + 2, 38.4], [38.6, 38.4], [38.6, 57], [clear + 2, 57]], 0.3), m.black),
-    part(knurled(39.4, [39.2, 56], 170, 0.7), m.black),
-    part(turned([[clear + 2, 57.4], [37, 57.4], [37, end - 4], [36, end - 4], [36, end - 2.6], [33.6, end - 2.6], [33.6, end - 14.5], [clear + 2, end - 14.5]], 0.35), m.black),
-    part(turned([[33.2, end - 3.6], [36.8, end - 3.6], [36.8, end], [33.2, end]], 0.4), m.silver),
+    part(turned([[clear + 2, 2.2], [36.5, 2.2], [37.5, 7], [37.5, 8], [clear + 2, 8]], 0.4), shell),
+    part(turned([[clear + 2, 8.4], [38, 8.4], [38, 8.9], [37, 8.9], [37, 12.4], [37, 20.6], [clear + 2, 20.6]], 0.35), shell),
+    part(fluted(38.8, [8.7, 14.2], 32, 1.5), shell),
+    part(turned([[clear + 2, 21], [36.6, 21], [36.6, 29.4], [clear + 2, 29.4]], 0.3), trim),
+    part(turned([[clear + 2, 29.8], [38.2, 29.8], [38.2, 38.6], [clear + 2, 38.6]], 0.35), shell),
+    part(turned([[clear + 2, 38.4], [38.6, 38.4], [38.6, 57], [clear + 2, 57]], 0.3), shell),
+    part(knurled(39.4, [39.2, 56], 170, 0.7), shell),
+    part(turned([[clear + 2, 57.4], [37, 57.4], [37, end - 4], [36, end - 4], [36, end - 2.6], [33.6, end - 2.6], [33.6, end - 14.5], [clear + 2, end - 14.5]], 0.35), shell),
+    part(turned([[33.2, end - 3.6], [36.8, end - 3.6], [36.8, end], [33.2, end]], 0.4), trim),
   );
 
   // Filter thread, then the engraved name ring sloping down to the glass.
@@ -106,7 +112,7 @@ export function createLens(m: Materials, params: LensParams = LENS_80): Group {
   // Scales. The index sits on top (+Y); numbers fan out around it.
   const stop = 0.235;
   apertures.forEach((value, i) => {
-    lens.add(part(engrave(textStrokes(value, 2.7), 0.36, barrel(37, 17, (i - 2) * stop)), m.white));
+    lens.add(part(engrave(textStrokes(value, 2.7), 0.36, barrel(37, 17, (i - 2) * stop)), mark));
     for (const side of i === 0 ? [0] : [-1, 1]) {
       const angle = side * (0.05 + i * 0.07);
       lens.add(part(engrave([[[0, -1.3], [0, 1.3]]], 0.24, barrel(36.6, 27.4, angle)), m.ink));
@@ -119,7 +125,7 @@ export function createLens(m: Materials, params: LensParams = LENS_80): Group {
   });
   lens.add(part(engrave([[[0, -3], [0, 3]]], 0.75, barrel(36.6, 25.2)), m.yellow));
   metres.forEach((value, i) => {
-    lens.add(part(engrave(textStrokes(value, 2.7), 0.36, barrel(38.2, 34.2, (4 - i) * 0.21)), m.white));
+    lens.add(part(engrave(textStrokes(value, 2.7), 0.36, barrel(38.2, 34.2, (4 - i) * 0.21)), mark));
   });
   lens.add(part(engrave(textStrokes("m", 2.7), 0.36, barrel(38.2, 34.2, -5 * 0.21)), m.yellow));
   return lens;

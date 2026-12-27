@@ -59,6 +59,9 @@ export type Materials = ReturnType<typeof createMaterials>;
 
 export function createMaterials() {
   const physical = MeshPhysicalMaterial;
+  const grain = leatherNormalMap();
+  const grained = (color: number, roughness: number, depth: number) =>
+    new physical({ color, roughness, normalMap: grain, normalScale: new Vector2(depth, depth) });
   return {
     /** Bead-blasted, clear-anodised aluminium. */
     silver: new physical({ color: 0xb6b9b8, metalness: 1, roughness: 0.36 }),
@@ -73,7 +76,7 @@ export function createMaterials() {
     leather: new physical({
       color: 0x1f2122,
       roughness: 0.44,
-      normalMap: leatherNormalMap(),
+      normalMap: grain,
       normalScale: new Vector2(1.3, 1.3),
     }),
     glass: new physical({ color: 0xffffff, roughness: 0, transmission: 1, ior: 1.62, specularColor: 0xbba6ff }),
@@ -83,5 +86,16 @@ export function createMaterials() {
     ink: new physical({ color: 0x14191a, roughness: 0.6, side: DoubleSide }),
     /** The one signal colour of the brand, `filter` in the design tokens. */
     yellow: new physical({ color: 0xf2c230, roughness: 0.5, side: DoubleSide }),
+    brass: new physical({ color: 0xc9a25a, metalness: 1, roughness: 0.3 }),
+    /** Signal yellow anodising of the drop finish. */
+    yellowAnodised: new physical({ color: 0xf2c230, metalness: 0.35, roughness: 0.38 }),
+    walnut: new physical({ color: 0x5a3219, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.2 }),
+    tanLeather: grained(0xa8692f, 0.5, 0.7),
+    brownLeather: grained(0x4e2c17, 0.48, 0.7),
+    blackLeather: grained(0x1b1c1d, 0.46, 0.7),
+    oliveLeather: grained(0x4a4f2c, 0.5, 0.7),
+    oliveCanvas: grained(0x585c3a, 0.92, 0.9),
+    blackCanvas: grained(0x222425, 0.92, 0.9),
+    filterGlass: new physical({ color: 0xffd23f, roughness: 0, transmission: 1, ior: 1.52 }),
   };
 }

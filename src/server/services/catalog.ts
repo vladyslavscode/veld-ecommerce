@@ -6,7 +6,7 @@ import { availability, type Availability } from "@/domain/availability";
 import type { Sku } from "@/domain/catalog";
 
 import { getDb } from "../db/client";
-import { listProducts, type CatalogEntry, type CatalogQuery } from "../repositories/catalog";
+import { findProductBySlug, listProducts, type CatalogEntry, type CatalogQuery } from "../repositories/catalog";
 import { getStock } from "../repositories/inventory";
 
 /** The catalog changes only through the seed, so it is cached. Stock is not. */
@@ -15,6 +15,13 @@ export async function getCatalog(query: CatalogQuery): Promise<CatalogEntry[]> {
   cacheTag("catalog");
   cacheLife("hours");
   return listProducts(await getDb(), query);
+}
+
+export async function getProduct(slug: string): Promise<CatalogEntry | null> {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("hours");
+  return findProductBySlug(await getDb(), slug);
 }
 
 /** `null` when stock cannot be read: the catalog is still worth showing. */

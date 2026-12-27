@@ -14,13 +14,17 @@ export interface FilmBackParams {
   frames: number;
 }
 
+export const BACK_66: FilmBackParams = { width: 98, height: 98, depth: 44, format: "6x6", film: "120", frames: 12 };
+export const BACK_69_LONG: FilmBackParams = { width: 116, height: 98, depth: 56, format: "6x9", film: "220", frames: 16 };
+
 export const BACK_69: FilmBackParams = { width: 116, height: 98, depth: 44, format: "6x9", film: "120", frames: 8 };
 
 const UP = -Math.PI / 2;
 
 /** Roll-film back. The film gate faces +Z, the rounded rear faces -Z. Units: mm. */
-export function createFilmBack(m: Materials, params: FilmBackParams = BACK_69): Group {
+export function createFilmBack(m: Materials, params: FilmBackParams = BACK_69, shell = m.silver): Group {
   const { width, height, depth, format, film, frames } = params;
+  const mark = shell === m.black ? m.white : m.ink;
   const back = new Group();
   const [w, top] = [width / 2, height / 2];
 
@@ -34,15 +38,15 @@ export function createFilmBack(m: Materials, params: FilmBackParams = BACK_69): 
   const upright = (y: number) => ({ at: [0, y, 0], turn: [UP, 0, 0] }) as const;
   const cap = 11;
   back.add(
-    part(prism(footprint(0, 0), cap, { bevel: 1.5 }), m.silver, upright(top - cap)),
-    part(prism(footprint(0, 0), cap, { bevel: 1.5 }), m.silver, upright(-top)),
+    part(prism(footprint(0, 0), cap, { bevel: 1.5 }), shell, upright(top - cap)),
+    part(prism(footprint(0, 0), cap, { bevel: 1.5 }), shell, upright(-top)),
     part(prism(footprint(0.9, 0.4), height - 2 * cap + 2, { bevel: 0.2 }), m.black, upright(-top + cap - 1)),
     part(prism(footprint(-0.2, 8), height - 2 * cap - 1.2, { bevel: 0.5 }), m.leather, upright(-top + cap + 0.6)),
   );
 
   // Adapter plate, dark slide and its folded handle.
   back.add(
-    part(prism(rect(width - 3, height - 3, 5), 3.2, { bevel: 0.5, holes: [rectHole(84, 56, 1)] }), m.black, { at: [0, 0, -0.4] }),
+    part(prism(rect(width - 3, height - 3, 5), 3.2, { bevel: 0.5, holes: [rectHole(format === "6x6" ? 56 : 84, 56, 1)] }), m.black, { at: [0, 0, -0.4] }),
     part(prism(rect(width + 4, 64, 1.5), 0.9, { bevel: 0.2 }), m.steel, { at: [-5, 0, 0.6] }),
     part(prism(rect(9, 40, 3.5), 2.6, { bevel: 0.8, holes: [rectHole(3.4, 27, 1.6)] }), m.steel, { at: [-w - 9, 0, -0.2] }),
   );
@@ -71,7 +75,7 @@ export function createFilmBack(m: Materials, params: FilmBackParams = BACK_69): 
   // Latch for the film insert.
   const latch = place(new Group(), { at: [32, -16, -depth - 0.1], turn: [0, Math.PI, 0] });
   latch.add(
-    part(turned([[0, 0], [9.4, 0], [9.4, 1.5], [0, 1.5]], 0.4, 96), m.silver),
+    part(turned([[0, 0], [9.4, 0], [9.4, 1.5], [0, 1.5]], 0.4, 96), shell),
     part(prism(rect(16, 4.4, 2), 4.2, { bevel: 0.8 }), m.steel, { at: [0, 0, 1.2], turn: [0, 0, 0.5] }),
     part(engrave([[[0, -0.03], [0, 0.03]]], 1.6, flat), m.yellow, { at: [0, 7, 1.5] }),
   );
@@ -82,14 +86,14 @@ export function createFilmBack(m: Materials, params: FilmBackParams = BACK_69): 
   const crank = place(new Group(), { at: [w - 21, depth / 2 + 1, 0] });
   crank.add(
     part(turned([[0, 0], [15, 0], [15, 1.4], [0, 1.4]], 0.4), m.black),
-    knob(m.silver, 13.4, 7, 104, { at: [0, 0, 1.4] }),
+    knob(shell, 13.4, 7, 104, { at: [0, 0, 1.4] }),
     part(prism(rect(25, 6.4, 3), 2.4, { bevel: 0.6 }), m.steel, { at: [-5.5, 0, 8.6], turn: [0, 0, 0] }),
     part(turned([[0, 0], [3.4, 0], [3.8, 5.6], [2.8, 6.6], [0, 6.8]], 0.5, 72), m.black, { at: [-14, 0, 11] }),
     screw(m, 2, { at: [4, 0, 11] }, 0.9),
   );
   deck.add(
     crank,
-    part(engrave(textStrokes(`${format}  ${film}`, 4.2, 1.2), 0.5, flat), m.ink, { at: [-w + 28, depth / 2, 0], turn: [0, 0, Math.PI] }),
+    part(engrave(textStrokes(`${format}  ${film}`, 4.2, 1.2), 0.5, flat), mark, { at: [-w + 28, depth / 2, 0], turn: [0, 0, Math.PI] }),
   );
   for (const x of [-w + 7, w - 5.5]) deck.add(screw(m, 1.7, { at: [x, 7, 0] }, 0.7 + x));
   back.add(deck);

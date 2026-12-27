@@ -63,8 +63,8 @@ try {
       page.evaluate(([shot, options]) => window.studio?.renderProduct(shot, options), [name, { width, height, seconds }] as const),
     ]);
     if (!result) throw new Error("The studio did not load.");
-    const file = join(resolve(root, values.out), `${name}.png`);
-    await writeFile(file, Buffer.from(result.png.slice(result.png.indexOf(",") + 1), "base64"));
+    const file = join(resolve(root, values.out), `${name}.jpg`);
+    await writeFile(file, Buffer.from(result.jpeg.slice(result.jpeg.indexOf(",") + 1), "base64"));
     console.log(`${file}: ${result.samples} samples, ${((performance.now() - started) / 1000).toFixed(0)}s`);
   }
 } finally {

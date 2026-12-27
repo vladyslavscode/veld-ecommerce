@@ -90,3 +90,12 @@ export function allocate(total: Money, weights: readonly number[]): Money[] {
   }
   return parts.map((p) => money(Number(p.share), total.currency));
 }
+
+/** Minor units as text; whole amounts drop the ".00". */
+export function formatPrice({ amount, currency }: Money): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: amount % 100 === 0 ? 0 : 2,
+  }).format(amount / 100);
+}

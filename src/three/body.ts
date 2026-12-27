@@ -10,6 +10,9 @@ export interface BodyParams {
   height: number;
   depth: number;
   name: string;
+  format: string;
+  /** Focusing screen, mm. */
+  screen: readonly [width: number, depth: number];
   /** Shutter speeds around the dial. */
   speeds: readonly string[];
 }
@@ -19,14 +22,20 @@ export const BODY_69: BodyParams = {
   height: 98,
   depth: 62,
   name: "VELD",
+  format: "6x9",
+  screen: [54, 50],
   speeds: ["B", "1", "2", "4", "8", "15", "30", "60", "125", "250", "500"],
 };
+
+export const BODY_66: BodyParams = { ...BODY_69, width: 98, format: "6x6", screen: [40, 46] };
 
 const UP = -Math.PI / 2;
 
 /** Camera body, centred on the origin, lens axis along +Z. Units: mm. */
-export function createBody(m: Materials, params: BodyParams = BODY_69): Group {
-  const { width, height, depth, name, speeds } = params;
+export function createBody(m: Materials, params: BodyParams = BODY_69, shell = m.silver): Group {
+  const { width, height, depth, name, format, screen, speeds } = params;
+  // Engraving has to stand out from the finish it is cut into.
+  const mark = shell === m.black ? m.white : m.ink;
   const body = new Group();
   const front = depth / 2;
   const top = height / 2;
@@ -34,7 +43,7 @@ export function createBody(m: Materials, params: BodyParams = BODY_69): Group {
   const { throat, flange, lugs } = V1_MOUNT;
 
   body.add(
-    part(prism(rect(width, height, 8), depth, { bevel: 1.6, holes: [circleHole(throat + 2, 0, axisY)] }), m.silver, {
+    part(prism(rect(width, height, 8), depth, { bevel: 1.6, holes: [circleHole(throat + 2, 0, axisY)] }), shell, {
       at: [0, 0, -front],
     }),
   );
@@ -88,19 +97,18 @@ export function createBody(m: Materials, params: BodyParams = BODY_69): Group {
 
   // Lens release beside the mount.
   mount.add(
-    part(turned([[0, 0], [5.4, 0], [5.4, 2], [0, 2]], 0.4, 64), m.steel, { at: [-48, -30, 0.7] }),
-    part(turned([[0, 0], [4, 0], [4, 5.2], [0, 5.6]], 0.7, 64), m.black, { at: [-48, -30, 0.7] }),
+    part(turned([[0, 0], [5.4, 0], [5.4, 2], [0, 2]], 0.4, 64), m.steel, { at: [8 - width / 2, -30, 0.7] }),
+    part(turned([[0, 0], [4, 0], [4, 5.2], [0, 5.6]], 0.7, 64), m.black, { at: [8 - width / 2, -30, 0.7] }),
   );
 
   body.add(
-    part(engrave(textStrokes(name, 5, 2.4), 0.62, flat), m.ink, { at: [-width / 2 + 24, top - 6.4, front] }),
-    part(engrave(textStrokes("6x9", 3.4, 1), 0.42, flat), m.ink, { at: [width / 2 - 14, top - 6.4, front] }),
+    part(engrave(textStrokes(name, 5, 2.4), 0.62, flat), mark, { at: [-width / 2 + 24, top - 6.4, front] }),
+    part(engrave(textStrokes(format, 3.4, 1), 0.42, flat), mark, { at: [width / 2 - 14, top - 6.4, front] }),
   );
 
   // Top deck.
   const deck = place(new Group(), { at: [0, top, 0], turn: [UP, 0, 0] });
   body.add(deck);
-  const screen = [54, 50] as const;
   deck.add(
     part(prism(rect(screen[0] + 9, screen[1] + 6, 3), 3.4, { bevel: 0.6, holes: [rectHole(...screen, 1.5)] }), m.black, { at: [0, 0, -0.2] }),
     part(prism(rect(screen[0], screen[1], 1), 0.8, { bevel: 0.1 }), m.groundGlass, { at: [0, 0, 0.6] }),
@@ -115,7 +123,7 @@ export function createBody(m: Materials, params: BodyParams = BODY_69): Group {
   const dialX = -width / 2 + 14.5;
   deck.add(
     part(turned([[0, 0], [11.4, 0], [11.4, 1.2], [0, 1.2]], 0.3), m.black, { at: [dialX, -8, 0] }),
-    knob(m.silver, 10.4, 7.6, 84, { at: [dialX, -8, 1] }),
+    knob(shell, 10.4, 7.6, 84, { at: [dialX, -8, 1] }),
     part(turned([[0, 0], [4, 0], [4, 0.9], [0, 0.9]], 0.25, 64), m.steel, { at: [dialX, -8, 8.4] }),
     part(engrave([[[0, 0], [0, 0.05]]], 1.3, flat), m.yellow, { at: [dialX, -22, 0] }),
   );
@@ -123,7 +131,7 @@ export function createBody(m: Materials, params: BodyParams = BODY_69): Group {
     const angle = (i / speeds.length) * Math.PI * 2;
     const label = engrave(textStrokes(speed, 1.35), 0.22, flat);
     deck.add(
-      part(label, m.ink, {
+      part(label, mark, {
         at: [dialX + 8.2 * Math.sin(angle), -8 - 8.2 * Math.cos(angle), 8.6],
         turn: [0, 0, angle],
       }),
@@ -132,7 +140,7 @@ export function createBody(m: Materials, params: BodyParams = BODY_69): Group {
 
   const releaseX = width / 2 - 14.5;
   deck.add(
-    part(turned([[0, 0], [8.2, 0], [8.2, 2], [6.8, 3.2], [0, 3.2]], 0.4, 96), m.silver, { at: [releaseX, -12, 0] }),
+    part(turned([[0, 0], [8.2, 0], [8.2, 2], [6.8, 3.2], [0, 3.2]], 0.4, 96), shell, { at: [releaseX, -12, 0] }),
     part(turned([[0, 2], [5, 2], [5, 5.6], [3.6, 5.9], [1.5, 5.5], [1.4, 4.2], [0, 4.2]], 0.4, 96), m.steel, { at: [releaseX, -12, 0] }),
     // Frame counter under a domed window.
     part(turned([[4.6, 0], [6.2, 0], [6.2, 1.2], [4.6, 1.2]], 0.3, 96), m.steel, { at: [releaseX, 13, 0] }),
@@ -151,7 +159,7 @@ export function createBody(m: Materials, params: BodyParams = BODY_69): Group {
   }
   const wind = place(new Group(), { at: [width / 2 + 0.8, -14, 2], turn: [0, Math.PI / 2, 0] });
   wind.add(
-    part(turned([[0, 0], [18, 0], [18, 1.6], [0, 1.6]], 0.4), m.silver),
+    part(turned([[0, 0], [18, 0], [18, 1.6], [0, 1.6]], 0.4), shell),
     knob(m.black, 16.4, 11, 120, { at: [0, 0, 1.6] }),
     part(turned([[0, 0], [12.6, 0], [12.6, 0.7], [0, 0.7]], 0.2), m.silver, { at: [0, 0, 12.4] }),
     part(engrave(textStrokes("120", 3.2), 0.4, flat), m.ink, { at: [0, 0, 13.1] }),

@@ -20,6 +20,8 @@ const budgets = [
   { name: "home: first-load JS", path: assets("index", scripts), limit: "185 kB", gzip: true },
   { name: "PLP: first-load JS", path: assets("shop", scripts), limit: "185 kB", gzip: true },
   { name: "PLP: CSS", path: assets("shop", styles), limit: "20 kB", gzip: true },
+  { name: "PDP: first-load JS", path: assets("product/[slug]", scripts), limit: "195 kB", gzip: true },
+  { name: "PDP: CSS", path: assets("product/[slug]", styles), limit: "20 kB", gzip: true },
   { name: "home: CSS", path: assets("index", styles), limit: "20 kB", gzip: true },
   // next/font marks preloaded subsets with ".p."; the others load only when their
   // glyphs appear. woff2 is already compressed, so it is measured as is.

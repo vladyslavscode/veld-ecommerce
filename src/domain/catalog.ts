@@ -84,3 +84,30 @@ export const priceIn = (variant: Variant, currency: Currency): Money => ({
   amount: variant.prices[currency],
   currency,
 });
+
+// Finishes that look the same share a key.
+const FINISH_KEYS: Readonly<Record<string, string>> = {
+  "Black anodised": "black",
+  Black: "black",
+  Silver: "silver",
+  "Signal yellow": "yellow",
+  "Black with walnut grip": "walnut",
+  "Raw brass": "brass",
+  Tan: "tan",
+  "Tan leather": "tan",
+  Brown: "brown",
+  Olive: "olive",
+};
+
+/** File name, without extension, of the render that shows this variant. */
+export function renderName(slug: string, { finish }: VariantOptions): string {
+  const key = finish === undefined ? undefined : FINISH_KEYS[finish];
+  return key ? `${slug}-${key}` : slug;
+}
+
+export const renderPath = (slug: string, options: VariantOptions): string =>
+  `/products/${renderName(slug, options)}.jpg`;
+
+/** What tells a variant from its siblings, e.g. "Large, Olive". */
+export const variantLabel = ({ bundle, finish }: VariantOptions): string =>
+  [bundle, finish].filter(Boolean).join(", ") || "Standard";

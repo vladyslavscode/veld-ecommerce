@@ -94,6 +94,34 @@ export const bestAvailability = (options: readonly Availability[]): Availability
 export const isAvailableNow = ({ status }: Availability): boolean =>
   status === "in_stock" || status === "low_stock" || status === "drop_live";
 
+const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
+export const formatDay = (date: Date): string => day.format(date);
+
+export interface AvailabilityLabel {
+  readonly tone: "ok" | "warn" | "danger" | "neutral";
+  readonly label: string;
+}
+
+export function describeAvailability(value: Availability): AvailabilityLabel {
+  switch (value.status) {
+    case "in_stock":
+      return { tone: "ok", label: "In stock" };
+    case "low_stock":
+      return { tone: "warn", label: `Low stock, ${value.left} left` };
+    case "drop_live":
+      return { tone: "warn", label: `Drop open, ${value.left} left` };
+    case "preorder":
+      return { tone: "neutral", label: `Preorder, ships from ${formatDay(value.shipWindow.from)}` };
+    case "drop_upcoming":
+      return { tone: "neutral", label: `Drops ${formatDay(value.startsAt)}` };
+    case "reserved_out":
+      return { tone: "neutral", label: "Held in checkouts" };
+    case "sold_out":
+      return { tone: "danger", label: "Sold out" };
+  }
+}
+
 /** `held` counts units already in the cart or bought under the same email. */
 export function checkDropLimit(drop: Drop, requested: number, held: number): Result<number, DomainError> {
   const remaining = Math.max(0, drop.perCustomerLimit - held);

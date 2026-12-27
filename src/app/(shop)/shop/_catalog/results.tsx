@@ -7,7 +7,6 @@ import type { Category, Sku } from "@/domain/catalog";
 import type { Currency } from "@/domain/money";
 import { CardStatus, cellStyle, GRID, ProductCard } from "@/features/catalog/product-card";
 import { Announce } from "@/features/catalog/providers";
-import { RENDERS } from "@/features/catalog/renders";
 import { catalogHref, EMPTY_FILTERS, hasFilters, type CatalogState } from "@/features/catalog/url-state";
 import type { CatalogEntry } from "@/server/repositories/catalog";
 import { getAvailability, getCatalog } from "@/server/services/catalog";
@@ -130,7 +129,6 @@ export async function Results({
     new Date(),
   );
   const entries = state.stock ? onlyAvailable(matches, state, await stock) : matches;
-  const eager = entries.findIndex((entry) => entry.product.slug in RENDERS);
 
   return (
     <>
@@ -149,7 +147,7 @@ export async function Results({
                 product={entry.product}
                 variants={entry.variants}
                 currency={currency}
-                eager={index === eager && index < 4}
+                eager={index === 0}
                 status={
                   <Suspense fallback={<Skeleton className="h-6 w-24" />}>
                     <LiveStatus entry={entry} stock={stock} />

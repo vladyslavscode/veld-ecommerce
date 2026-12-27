@@ -1,0 +1,40 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+
+import { brand } from "@/config/brand";
+import { getProduct } from "@/server/services/catalog";
+import { LoadingRegion, Skeleton } from "@/ui/skeleton";
+
+import { ProductView } from "./product-view";
+
+export async function generateMetadata({ params }: PageProps<"/product/[slug]">): Promise<Metadata> {
+  const entry = await getProduct((await params).slug);
+  if (!entry) return {};
+  return {
+    title: entry.product.name,
+    description: `${entry.product.name} for the ${brand.name} camera system. ${entry.product.specs
+      .map((spec) => `${spec.label}: ${spec.value}`)
+      .join(". ")}.`,
+    alternates: { canonical: `/product/${entry.product.slug}` },
+  };
+}
+
+export default function ProductPage({ params, searchParams }: PageProps<"/product/[slug]">) {
+  return (
+    <Suspense
+      fallback={
+        <LoadingRegion label="Loading the product">
+          <div className="grid gap-8 lg:grid-cols-12">
+            <Skeleton className="aspect-[4/3] w-full lg:col-span-7" />
+            <div className="lg:col-span-5">
+              <Skeleton className="h-10 w-3/4" />
+              <Skeleton className="mt-4 h-48 w-full" />
+            </div>
+          </div>
+        </LoadingRegion>
+      }
+    >
+      <ProductView params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}

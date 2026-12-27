@@ -6,27 +6,10 @@ import {
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import { DenoiseMaterial, WebGLPathTracer } from "three-gpu-pathtracer";
 
-import { createBody } from "@/three/body";
-import { createFilmBack } from "@/three/film-back";
-import { createLens } from "@/three/lens";
+import { SHOTS } from "@/three/catalog";
 import { createMaterials } from "@/three/materials";
 
-interface Shot {
-  build: () => Group;
-  /** Object rotation around X then Y, degrees. */
-  pose: readonly [number, number, number];
-  /** Camera elevation, degrees. */
-  elevation: number;
-  /** Part of the frame the object may fill. */
-  fill: number;
-}
-
 const materials = createMaterials();
-const SHOTS: Record<string, Shot> = {
-  "body-69": { build: () => createBody(materials), pose: [0, -30, 0], elevation: 24, fill: 0.74 },
-  "lens-80": { build: () => createLens(materials), pose: [0, -38, -24], elevation: 24, fill: 0.68 },
-  "back-69": { build: () => createFilmBack(materials), pose: [0, 147, 0], elevation: 24, fill: 0.74 },
-};
 
 /** `sunken` from the design tokens: the page colour behind every render. */
 const BACKDROP = 0xe4e8e6;
@@ -122,7 +105,7 @@ async function renderProduct(name: string, { width, height, seconds }: RenderOpt
 
   // The model is in mm; decimetres keep ray offsets in a comfortable range.
   const product = new Group();
-  const model = shot.build();
+  const model = shot.build(materials);
   model.rotation.set(rad(shot.pose[0]), rad(shot.pose[1]), rad(shot.pose[2]), "YXZ");
   product.add(model);
   product.scale.setScalar(0.01);
@@ -211,7 +194,8 @@ async function renderProduct(name: string, { width, height, seconds }: RenderOpt
   canvas.getContext("2d")?.putImageData(output, 0, 0);
   renderer.dispose();
   renderer.forceContextLoss();
-  return { png: canvas.toDataURL("image/png"), samples: full.samples };
+  // JPEG keeps fifty renders a few megabytes; next/image re-encodes them anyway.
+  return { jpeg: canvas.toDataURL("image/jpeg", 0.92), samples: full.samples };
 }
 
 declare global {
