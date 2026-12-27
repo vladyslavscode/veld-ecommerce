@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { serveWith, type Server } from "./server";
 
-// The stock and drop tables are gone; the catalog, which is all these pages
+// The stock, drop and cart tables are gone; the catalog, which is all these pages
 // cannot do without, still reads.
 let server: Server;
 
@@ -10,7 +10,7 @@ test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
   server = await serveWith(".data/e2e-partial", 3102, async (db) => {
-    await db.exec("alter table inventory rename to inventory_gone; alter table drops rename to drops_gone;");
+    await db.exec("alter table inventory rename to inventory_gone; alter table drops rename to drops_gone; alter table carts rename to carts_gone;");
   });
 });
 
@@ -29,6 +29,13 @@ test("a comparison without stock levels says so and still compares", async ({ pa
   await expect(page.getByText("Stock levels did not load")).toBeVisible();
   await expect(page.getByText("Availability unknown")).toHaveCount(2);
   await expect(page.getByRole("table").getByRole("rowheader", { name: "Format" })).toBeVisible();
+});
+
+test("a cart page that cannot be read at all offers to try again", async ({ page }) => {
+  await page.context().addCookies([{ name: "veld_cart", value: crypto.randomUUID(), url: server.url }]);
+  await page.goto(`${server.url}/cart`);
+  await expect(page.getByRole("heading", { name: "The cart did not load" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 });
 
 test("a drop page that cannot read its schedule offers to try again", async ({ page }) => {

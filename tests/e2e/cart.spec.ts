@@ -144,11 +144,52 @@ test("a preorder ships apart and is charged in full", async ({ page }) => {
 test("a cart that cannot be read offers to try again", async ({ page }) => {
   let broken = true;
   await page.route("**/api/cart", (route) => (broken ? route.fulfill({ status: 500, json: {} }) : route.continue()));
-  await page.goto("/cart");
+  // The link opens the drawer once its script is in; before that it leads to the page.
+  await page.goto("/shop", { waitUntil: "networkidle" });
+  await page.getByRole("banner").getByRole("link", { name: /^Cart/ }).click();
   await expect(page.getByRole("heading", { name: "The cart did not load" })).toBeVisible();
   broken = false;
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("heading", { name: "Your cart is empty" })).toBeVisible();
+});
+
+test("the cart page arrives with the cart and says when it cannot refresh it", async ({ page }) => {
+  let broken = true;
+  await page.route("**/api/cart", (route) => (broken ? route.fulfill({ status: 500, json: {} }) : route.continue()));
+  await page.goto("/cart");
+  await expect(page.getByRole("heading", { name: "Your cart is empty" })).toBeVisible();
+  await expect(page.getByText("The cart could not be refreshed.")).toBeVisible();
+  broken = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("The cart could not be refreshed.")).toHaveCount(0);
+
+  // The server renders it into the page itself, with the note about reservations.
+  const html = await (await page.request.get("/cart")).text();
+  expect(html).toContain("Your cart is empty");
+  expect(html).toContain("Items in the cart are not reserved.");
+});
+
+test("a change made before the other tab has its scripts still reaches its header", async ({ page, context }) => {
+  await addM6(page);
+  const other = await context.newPage();
+  // Holds the scripts back, so the page is only what the server rendered.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await other.route("**/_next/static/**/*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await other.goto("/cart", { waitUntil: "commit" });
+  await expect(headerCart(other)).toHaveAccessibleName("Cart 1 item");
+
+  await page.goto("/cart");
+  await page.getByRole("button", { name: /^Increase quantity/ }).click();
+  await expect(quantity(page)).toHaveText("Quantity: 2");
+  await expect(headerCart(page)).toHaveAccessibleName("Cart 2 items");
+
+  release();
+  await expect(quantity(other)).toHaveText("Quantity: 2");
+  await expect(headerCart(other)).toHaveAccessibleName("Cart 2 items");
 });
 
 test("the API takes changes only from this site, with a key, and never a price", async ({ request, baseURL }) => {

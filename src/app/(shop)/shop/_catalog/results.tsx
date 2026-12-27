@@ -137,7 +137,10 @@ export async function Results({
         <StockNotice stock={stock} filtered={state.stock !== null} />
       </Suspense>
       <p className="type-spec text-15 text-ink-2">
-        {countLabel(entries.length)} · Prices in {currency}. {priceNote}
+        {countLabel(entries.length)} · Prices in {currency}.{" "}
+        {/* A line of its own on narrow screens: as one sentence it wrapped before
+            the font had loaded, then shrank and moved the grid. */}
+        <span className="block sm:inline">{priceNote}</span>
       </p>
       {entries.length > 0 ? (
         <ul className={cx("mt-4", GRID)}>

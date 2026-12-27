@@ -75,6 +75,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      # The build reads the catalog: an unseeded database gives "not found" pages.
+      - run: npm run db:setup
       - run: npm run build
       - run: npm run size
 
@@ -86,6 +88,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # The build reads the catalog: an unseeded database gives "not found" pages.
+      - run: npm run db:setup
       - run: npm run build
       - run: npm run test:e2e
 
@@ -96,5 +100,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      # The build reads the catalog: an unseeded database gives "not found" pages.
+      - run: npm run db:setup
       - run: npm run build
       - run: npm run lhci

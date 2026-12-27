@@ -52,6 +52,9 @@ const scenarios: Scenario[] = [
     name: "filter the catalog",
     path: "/shop",
     async act(page) {
+      // A phone keeps the filters behind this button.
+      await page.getByRole("button", { name: /^Filters/ }).click();
+      await settle(page);
       for (const name of ["6x9", "V2", "In stock"]) {
         await page.getByRole("checkbox", { name }).click();
         await settle(page);

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef } from "react";
 
 import { REGION_LABELS } from "@/config/regions";
-import type { CartAction } from "@/contracts/cart";
+import type { CartAction, CartView } from "@/contracts/cart";
 import { shipments, totalRows } from "@/domain/summary";
 import { Button, buttonStyles } from "@/ui/button";
 import { EmptyState } from "@/ui/empty-state";
@@ -15,13 +15,14 @@ import { Totals } from "@/ui/totals";
 
 import { CartLine } from "./cart-line";
 import { errorMessage, newChange, useCart, useCartChange } from "./client";
+import { RESERVATION_NOTE } from "./notes";
 import { PromoForm } from "./promo-form";
 
 const TAX_NOTE = { USD: REGION_LABELS.US.note, GBP: REGION_LABELS.UK.note, EUR: REGION_LABELS.EU.note };
 
 /** The cart, the same in the drawer and on its page. */
-export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
-  const { data: cart, isError, isFetching, refetch } = useCart();
+export function CartContents({ onNavigate, initial }: { onNavigate?: () => void; initial?: CartView | undefined }) {
+  const { data: cart, isError, isFetching, refetch } = useCart(initial);
   const change = useCartChange();
   const top = useRef<HTMLDivElement>(null);
 
@@ -81,12 +82,14 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
       ) : (
         <>
           {!cart.stockChecked && <Notice tone="warn" title="Stock could not be checked. Checkout will check it again." />}
-          {shipments(cart.lines).map((group) => (
+          {shipments(cart.lines).map((group, groupIndex) => (
             <section key={group.title ?? "all"} aria-label={group.title ?? "Items"}>
               {group.title && <p className="mt-4 text-15 font-medium">{group.title}</p>}
               <ul>
-                {group.lines.map((line) => (
+                {group.lines.map((line, index) => (
                   <CartLine
+                    // In the drawer the pictures come after a click and are not a page's paint.
+                    eager={onNavigate === undefined && groupIndex === 0 && index === 0}
                     key={`${line.sku}:${line.buildId ?? ""}`}
                     line={line}
                     currency={cart.currency}
@@ -117,9 +120,8 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
               Preorder items are charged in full together with the rest and ship separately.
             </p>
           )}
-          <p className="mt-2 text-13 text-ink-2">
-            Items in the cart are not reserved. Stock is held for 15 minutes once you start payment.
-          </p>
+          {/* The cart page says this under its heading. */}
+          {onNavigate && <p className="mt-2 text-13 text-ink-2">{RESERVATION_NOTE}</p>}
           <Link href="/checkout" onClick={() => onNavigate?.()} className={buttonStyles("primary", "mt-4 w-full")}>
             Checkout
           </Link>

@@ -10,11 +10,14 @@ export function CartLine({
   currency,
   onChange,
   onNavigate,
+  eager = false,
 }: {
   line: CartViewLine;
   currency: Currency;
   onChange: (action: CartAction) => void;
   onNavigate: (() => void) | undefined;
+  /** The first picture on the cart page is on screen at once. */
+  eager?: boolean;
 }) {
   const price = (amount: number) => formatPrice(money(amount, currency));
   const target = { sku: line.sku, ...(line.buildId !== undefined && { buildId: line.buildId }) };
@@ -25,7 +28,14 @@ export function CartLine({
   return (
     <li className="flex gap-3 border-b border-line py-4">
       <div className="relative aspect-[4/3] w-24 shrink-0 self-start bg-sunken">
-        <Image src={line.image} alt="" fill sizes="96px" className="object-cover" />
+        <Image
+          src={line.image}
+          alt=""
+          fill
+          sizes="96px"
+          className="object-cover"
+          {...(eager && { loading: "eager" as const })}
+        />
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">

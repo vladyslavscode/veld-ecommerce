@@ -33,7 +33,7 @@ module.exports = {
         // `noindex` pages (configure, cart) are outside the SEO target.
         { matchingUrlPattern: matching(["/configure"]), assertions: { ...everyPage, ...speed(0.9) } },
         { matchingUrlPattern: matching(["/drops/.*", "/compare"]), assertions: indexed },
-        { matchingUrlPattern: matching(["/cart"]), assertions: everyPage },
+        { matchingUrlPattern: matching(["/cart"]), assertions: { ...everyPage, ...speed(0.95) } },
       ],
     },
     upload: { target: "filesystem", outputDir: ".lighthouseci/reports" },

@@ -71,17 +71,18 @@ export function CatalogPage({
   return (
     <>
       <h1 className="type-display text-40">{title}</h1>
-      <div className="mt-4 min-h-11">
-        <Suspense fallback={<Skeleton className="h-11 w-full max-w-xl" />}>
+      <div className="mt-4">
+        {/* The same links without the filters, so the fallback wraps like the real row. */}
+        <Suspense fallback={<CategoryNav current={category} state={stateFor(loadCatalogState({}), category)} />}>
           <Categories searchParams={searchParams} category={category} />
         </Suspense>
       </div>
       <div className="mt-4">
-        <Suspense fallback={<Skeleton className="h-32 w-full" />}>
+        <Suspense fallback={<Skeleton className="h-[123px] w-full sm:h-[131px]" />}>
           <Toolbar category={category} />
         </Suspense>
       </div>
-      <div className="mt-8">
+      <div className="mt-4 sm:mt-8">
         <ResultsRegion>
           <Suspense fallback={<ListingSkeleton category={category} />}>
             <Listing searchParams={searchParams} category={category} />

@@ -63,13 +63,17 @@ Lab measurements on a developer machine, not field data and not a deployment. Me
 
 | Page | Performance | Accessibility | Best practices | SEO | LCP | CLS | TBT |
 |---|---|---|---|---|---|---|---|
-| `/` | 100 | 100 | 100 | 100 | 1.06 s | 0.000 | 27 ms |
-| `/shop` | 100 | 100 | 100 | 100 | 1.21 s | 0.000 | 28 ms |
-| `/product/80mm-f28-standard` | 100 | 100 | 100 | 100 | 1.06 s | 0.000 | 34 ms |
+| `/` | 100 | 100 | 100 | 100 | 1.06 s | 0.000 | 29 ms |
+| `/shop` | 99 | 100 | 100 | 100 | **2.11 s** | 0.000 | 37 ms |
+| `/product/80mm-f28-standard` | 100 | 100 | 100 | 100 | 1.06 s | 0.000 | 31 ms |
 | `/configure` | 100 | 100 | 100 | n/a | 1.21 s | 0.000 | 27 ms |
-| `/drops/raw-brass-80` | 100 | 100 | 100 | 100 | 1.06 s | 0.000 | 29 ms |
-| `/compare` | 100 | 100 | 100 | 100 | 0.76 s | 0.000 | 35 ms |
-| `/cart` | 92 | 100 | 100 | n/a | **3.31 s** | 0.000 | 53 ms |
+| `/drops/raw-brass-80` | 100 | 100 | 100 | 100 | 1.06 s | 0.000 | 41 ms |
+| `/compare` | 100 | 100 | 100 | 100 | 0.76 s | 0.000 | 34 ms |
+| `/cart`, empty | 100 | 100 | 100 | n/a | 0.76 s | 0.000 | 28 ms |
+
+A cart with three items, 11 runs with its cookie: LCP 0.76 to 0.77 s, CLS up to 0.001.
+
+**LCP of a single run is bimodal** on pages whose content streams in (home, catalog, product, configurator, drop): about 1.1 to 1.2 s, or 2.1 to 2.6 s. It is slow when the browser paints the static shell before the content has arrived, and React then holds the content back for about 0.3 s. The median of 5 depends on how the runs fall, so `npm run lhci` fails now and then on these pages; in the run above `/shop` did. Version 1.0 behaves the same: 3 slow runs of 11 on `/shop`, against 4 of 11 in 1.1.
 
 `/configure` and `/cart` are `noindex`, so an SEO score does not apply to them.
 
@@ -79,14 +83,14 @@ Lab measurements on a developer machine, not field data and not a deployment. Me
 
 | Interaction, 4x CPU throttle | Worst per run, median of 5 |
 |---|---|
-| Filter the catalog | 32 ms |
+| Open the filters and filter the catalog | 32 ms |
 | Add to cart, change quantity | 24 ms |
 | Change a part in the configurator | 32 ms |
 
 | 3D view while dragging for 5 s | Frames per second |
 |---|---|
 | No throttle | 239 |
-| 4x CPU throttle | 114 |
+| 4x CPU throttle | 84 |
 
 The frames were drawn by a desktop NVIDIA GeForce RTX 3050. No phone was measured.
 
@@ -97,12 +101,12 @@ The frames were drawn by a desktop NVIDIA GeForce RTX 3050. No phone was measure
 | Route or asset | Size | Budget |
 |---|---|---|
 | Home, compare: first-load JS | 154.4 kB | 185 / 195 kB |
-| Catalog: first-load JS | 167.4 kB | 185 kB |
-| Product: first-load JS | 190.4 kB | 195 kB |
-| Cart: first-load JS | 193.2 kB | 195 kB |
-| Drop: first-load JS | 191.0 kB | 195 kB |
+| Catalog: first-load JS | 167.8 kB | 185 kB |
+| Product: first-load JS | 190.5 kB | 195 kB |
+| Cart: first-load JS | 193.4 kB | 195 kB |
+| Drop: first-load JS | 191.1 kB | 195 kB |
 | Checkout: first-load JS (without Stripe.js) | 183.0 kB | 205 kB |
-| Configurator: first-load JS | 198.0 kB | 200 kB |
+| Configurator: first-load JS | 198.1 kB | 200 kB |
 | 3D chunk, on demand | 154.0 kB | 250 kB |
 | CSS | 6.6 kB | 20 kB |
 | Preloaded fonts | 90.1 kB | 100 kB |
@@ -118,7 +122,7 @@ The project has not been deployed. Before it is:
 1. Set `DATABASE_URL` (Neon or another Postgres), then run `npm run db:setup` and build. Migrations are not applied by the running server.
 2. Set `APP_ORIGIN` to the public address before the build: canonical links and the origin check use it.
 3. Put it behind a proxy that sets `x-real-ip` or appends to `x-forwarded-for`; the rate limits rely on it.
-4. Set `CRON_SECRET` and call `GET /api/cron/maintenance` with `Authorization: Bearer <secret>` at least daily. It frees expired holds, reconciles lost webhooks, deletes unpaid orders after a day, returns the stock of demo sales after a day and deletes orders and carts after 30 days.
+4. Set `CRON_SECRET` and call `GET /api/cron/maintenance` with `Authorization: Bearer <secret>` at least daily. It frees expired holds, reconciles lost webhooks, deletes unpaid orders after a day once the provider confirms no money can still arrive, returns the stock of demo sales after a day and deletes orders and carts after 30 days.
 5. `GET /api/health` answers 200 when the database does.
 
 Without Stripe keys anyone can place a "paid" demo order. Rate limits and the daily give-back of stock keep that from emptying the store for long; drop dates are fixed at seeding and need a reseed once they pass.
@@ -126,8 +130,8 @@ Without Stripe keys anyone can place a "paid" demo order. Rate limits and the da
 ## Limitations
 
 - Stripe test mode has not been run against Stripe itself. Its tests use stand-in responses.
-- The hosted Postgres driver and the concurrency tests have not been run against a real server, and CI has never run: the repository has no remote.
-- The cart page is rendered in the browser after its data arrives: its lab LCP is above the 2.0 s target (3.3 to 3.6 s in the runs made).
+- The concurrency tests passed against PostgreSQL 17 in an independent audit of version 1.0; they were not run on the development machine. A hosted database (Neon) has not been tried, and CI has never run: the repository has no remote.
+- The LCP target of 2.0 s is not met in every lab run of the streamed pages, see above.
 - The Content Security Policy allows inline scripts. Nonces would make every page render per request.
 - Rate limits are per client address. They slow down scripts; they do not stop a botnet, and a drop limit can be passed with another email.
 - No accounts, no admin, no emails. An order is opened by its secret link, which also appears in the host's access logs.

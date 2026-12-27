@@ -4,7 +4,7 @@ import { sku } from "@/domain/catalog";
 import type { Db } from "@/server/db/client";
 import { createCart, findCart, saveCart } from "@/server/repositories/cart";
 import { getStock } from "@/server/repositories/inventory";
-import { findOrderByToken } from "@/server/repositories/order";
+import { findOrderByToken, setOrderStatus } from "@/server/repositories/order";
 import { viewCart } from "@/server/services/cart";
 import { destinationOf, startCheckout } from "@/server/services/checkout";
 import { runMaintenance } from "@/server/services/maintenance";
@@ -62,6 +62,42 @@ describe("maintenance", () => {
 
     expect(await findOrderByToken(db(), made.publicToken)).toMatchObject({ status: "pending" });
     await runMaintenance(db(), demoProvider, minutes(DAY + 2));
+  });
+
+  // A checkout closes the older order even when cancelling its payment fails.
+  it.each([
+    ["the provider cannot be reached", async () => Promise.reject(new Error("timeout"))],
+    ["the payment can no longer be cancelled", async () => false],
+  ])("keeps a closed order while %s, so a late success still finds it", async (_, cancel) => {
+    const stripeLike: PaymentProvider = {
+      ...demoProvider,
+      create: async ({ orderId }) => ({ paymentId: `pi_${orderId}`, client: { provider: "demo" } }),
+    };
+    const { order: made } = await order(db(), stripeLike);
+    await setOrderStatus(db(), made.id, "pending", "failed");
+    const refund = vi.fn(async () => {});
+
+    await runMaintenance(db(), { ...stripeLike, cancel, refund }, minutes(DAY + 1));
+    expect(await findOrderByToken(db(), made.publicToken)).toMatchObject({ status: "failed" });
+
+    const handled = await handlePaymentEvent(
+      db(),
+      { ...stripeLike, refund },
+      {
+        id: `evt_late_${made.id}`,
+        type: "succeeded",
+        paymentId: made.paymentId!,
+        amount: made.snapshot.total.amount,
+        currency: made.snapshot.total.currency,
+      },
+      minutes(DAY + 2),
+    );
+
+    // The money is accounted for: either the order is paid or it goes back.
+    expect(handled).toBe("handled");
+    const after = await findOrderByToken(db(), made.publicToken);
+    expect(["paid", "refunded"]).toContain(after?.status);
+    expect(refund).toHaveBeenCalledTimes(after?.status === "refunded" ? 1 : 0);
   });
 
   it("asks the provider about a payment whose webhook never came", async () => {

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { sku } from "@/domain/catalog";
+import type { OrderId } from "@/domain/order";
 
 import type { Db } from "../db/client";
 import { errorText, log } from "../observability/log";
@@ -64,21 +65,31 @@ export async function runMaintenance(db: Db, provider: PaymentProvider, now: Dat
     }
   }
 
-  const unpaid = [];
-  for (const { id, paymentId } of await pendingOrdersBefore(db, ago(RETENTION.unpaidMs))) {
+  // An order is only deleted once the provider has confirmed that no money can
+  // still arrive for it. That includes orders a checkout closed, whose payment it
+  // may have failed to cancel: a late success has to find its order to be
+  // fulfilled or refunded.
+  const dead: OrderId[] = [];
+  const stale = [
+    ...(await pendingOrdersBefore(db, ago(RETENTION.unpaidMs))),
+    ...(await ordersBefore(db, "failed", ago(RETENTION.unpaidMs))),
+  ];
+  for (const { id, paymentId } of stale) {
     try {
-      // Not while the provider says the money is on its way.
-      if (paymentId && !(await provider.cancel(paymentId))) continue;
+      if (paymentId && !(await provider.cancel(paymentId))) {
+        // Too late to cancel: the money is taken or on its way.
+        const event = await provider.lookup?.(paymentId);
+        if (event && (await handlePaymentEvent(db, provider, event, now)) === "handled") report.reconciled += 1;
+        continue;
+      }
     } catch (error) {
       log("error", "maintenance.cancel_failed", { orderId: id, error: errorText(error) });
       continue;
     }
     await releaseOrder(db, id);
     await setOrderStatus(db, id, "pending", "failed");
-    unpaid.push(id);
+    dead.push(id);
   }
-  const failed = await ordersBefore(db, "failed", ago(RETENTION.unpaidMs));
-  const dead = [...new Set([...unpaid, ...failed.map((order) => order.id)])];
   await deleteOrders(db, dead);
   report.unpaidDeleted = dead.length;
 

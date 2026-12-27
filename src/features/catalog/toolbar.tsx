@@ -1,10 +1,11 @@
 "use client";
 
 import { debounce, useQueryStates } from "nuqs";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import type { Category } from "@/domain/catalog";
-import { buttonStyles } from "@/ui/button";
+import { cx } from "@/lib/cx";
+import { Button, buttonStyles } from "@/ui/button";
 
 import { useCatalog } from "./providers";
 import { applies, catalogParsers, EMPTY_FILTERS, FORMATS, hasFilters, MAX_QUERY_LENGTH, MOUNTS, SORTS } from "./url-state";
@@ -58,11 +59,17 @@ export function Toolbar({ category }: { category?: Category | undefined }) {
     startTransition,
   });
   const field = "min-h-11 rounded-control border border-control bg-surface px-3 text-17";
+  // Narrow screens keep the filters behind a button, so products start higher.
+  const [open, setOpen] = useState(false);
+  const active =
+    (applies("mount", category) ? state.mount.length : 0) +
+    (applies("format", category) ? state.format.length : 0) +
+    (state.stock === "in" ? 1 : 0);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <form role="search" className="min-w-48 flex-1 sm:max-w-md" onSubmit={(event) => event.preventDefault()}>
+    <div className="flex flex-col gap-2 sm:gap-4">
+      <div className="flex flex-wrap items-end gap-2 sm:gap-3">
+        <form role="search" className="w-full sm:w-auto sm:min-w-48 sm:max-w-md sm:flex-1" onSubmit={(event) => event.preventDefault()}>
           <label htmlFor="catalog-search" className="block text-15 font-medium">
             Search the catalog
           </label>
@@ -83,12 +90,12 @@ export function Toolbar({ category }: { category?: Category | undefined }) {
             className={`mt-1 w-full ${field}`}
           />
         </form>
-        <label className="text-15 font-medium">
-          <span className="block">Sort by</span>
+        <label className="flex flex-1 items-center gap-2 text-15 font-medium sm:block sm:flex-none">
+          <span className="shrink-0 sm:block">Sort by</span>
           <select
             value={state.sort}
             onChange={(event) => void setState({ sort: catalogParsers.sort.parse(event.target.value) })}
-            className={`mt-1 ${field}`}
+            className={`min-w-0 flex-1 sm:mt-1 ${field}`}
           >
             {SORTS.map((sort) => (
               <option key={sort.value} value={sort.value}>
@@ -97,9 +104,18 @@ export function Toolbar({ category }: { category?: Category | undefined }) {
             ))}
           </select>
         </label>
+        <Button
+          variant="secondary"
+          className="sm:hidden"
+          aria-expanded={open}
+          aria-controls="catalog-filters"
+          onClick={() => setOpen(!open)}
+        >
+          Filters{active > 0 && ` (${active})`}
+        </Button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <div id="catalog-filters" className={cx("flex-wrap items-center gap-x-6 gap-y-2 sm:flex", open ? "flex" : "hidden")}>
         {applies("mount", category) && (
           <Group legend="Mount" values={MOUNTS} selected={state.mount} onChange={(mount) => void setState({ mount })} />
         )}

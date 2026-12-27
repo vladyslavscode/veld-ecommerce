@@ -46,11 +46,19 @@ async function readResponse(response: Response): Promise<CartView> {
 
 const cartQuery = queryOptions({
   queryKey: cartKey,
-  queryFn: async ({ signal }): Promise<CartView> => readResponse(await fetch("/api/cart", { signal })),
+  queryFn: async ({ signal }): Promise<CartView> => {
+    const view = await readResponse(await fetch("/api/cart", { signal }));
+    // The header was rendered with the page: a change made elsewhere before
+    // scripts were listening reaches it only through this read.
+    previewCount(view.count);
+    return view;
+  },
   retry: 1,
 });
 
-export const useCart = () => useQuery(cartQuery, cartClient());
+/** `initial` is the cart the server rendered; what the cache already holds wins over it. */
+export const useCart = (initial?: CartView) =>
+  useQuery({ ...cartQuery, ...(initial && { initialData: initial }) }, cartClient());
 
 export interface CartChange {
   readonly action: CartAction;

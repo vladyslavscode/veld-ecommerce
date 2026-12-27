@@ -155,8 +155,20 @@ test.describe("at 320 px", () => {
   test("filters stay usable and nothing overflows", async ({ page }) => {
     await page.goto("/shop");
     await expect(names(page)).toHaveCount(24);
+
+    // The filters wait behind a button, so the first product is on screen.
+    await expect(filter(page, "4x5")).toBeHidden();
+    await expect(page.getByRole("article").first()).toBeInViewport();
+    const toggle = page.getByRole("button", { name: /^Filters/ });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+
     await filter(page, "4x5").check();
     await expect(page).toHaveURL(/format=4x5/);
+    await expect(toggle).toHaveText("Filters (1)");
+    // The results are dimmed while they are on their way.
+    await expect(page.locator(".transition-opacity")).toHaveCSS("opacity", "1");
+    await expectNoSeriousViolations(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 });
