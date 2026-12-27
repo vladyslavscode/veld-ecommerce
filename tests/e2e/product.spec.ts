@@ -79,8 +79,12 @@ test("stock is refreshed while the page is open, and a failure keeps the last an
   await page.goto("/product/m6-body");
   await expect(stock(page)).toContainText("In stock");
 
-  await page.clock.runFor(31_000);
-  await expect(stock(page)).toContainText("Sold out");
+  // "In stock" is in the server's HTML, so the page may not be refreshing yet.
+  // The clock moves again until it is.
+  await expect(async () => {
+    await page.clock.runFor(31_000);
+    await expect(stock(page)).toContainText("Sold out", { timeout: 1_000 });
+  }).toPass();
 
   answer = "broken";
   await page.clock.runFor(35_000);

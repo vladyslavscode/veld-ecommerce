@@ -53,6 +53,8 @@ All settings are optional and listed in [.env.example](.env.example).
 
 CI (`.github/workflows/ci.yml`) runs these on every push to `main`. Its runners have no graphics card, so there the end-to-end tests draw WebGL on the CPU with SwiftShader; `node scripts/webgl-report.mjs` prints what a browser has.
 
+**The Lighthouse job in CI is not reliably green.** Its total blocking time limit of 150 ms fails in some runs on GitHub's shared runners (2 of the 3 runs on 2026-12-28), on pages that did not change between runs too. Those machines score about 2000 on Lighthouse's `benchmarkIndex`, against about 3300 on the development machine, and the mobile preset slows the CPU 4 times on top of that. The limits and the preset are left as they are. `node scripts/lighthouse-report.mjs` prints every run with that score.
+
 `tests/integration/postgres.test.ts` runs concurrent checkouts against a real server when `TEST_DATABASE_URL` names a test database (it is wiped). Without it the file is skipped.
 
 ## Measured
