@@ -1,23 +1,33 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Suspense } from "react";
 
-import { buttonStyles } from "@/ui/button";
-import { EmptyState } from "@/ui/empty-state";
+import { LoadingRegion, Skeleton } from "@/ui/skeleton";
+
+import { Configurator } from "./configurator";
 
 export const metadata: Metadata = { title: "Configure", robots: { index: false } };
 
-export default function ConfigurePage() {
+export default function ConfigurePage({ searchParams }: PageProps<"/configure">) {
   return (
-    <EmptyState
-      as="h1"
-      title="Configure"
-      action={
-        <Link href="/" className={buttonStyles("secondary")}>
-          Go to the home page
-        </Link>
-      }
-    >
-      The configurator is not built yet.
-    </EmptyState>
+    <>
+      <h1 className="type-display text-40">Configure</h1>
+      <p className="mt-2 max-w-[66ch] text-ink-2">
+        Body, lens and back make a camera, and 5% comes off those three. Parts that do not work together say why.
+      </p>
+      <div className="mt-6">
+        <Suspense
+          fallback={
+            <LoadingRegion label="Loading the configurator">
+              <div className="grid gap-8 lg:grid-cols-12">
+                <Skeleton className="aspect-[4/3] w-full lg:col-span-7" />
+                <Skeleton className="h-96 w-full lg:col-span-5" />
+              </div>
+            </LoadingRegion>
+          }
+        >
+          <Configurator searchParams={searchParams} />
+        </Suspense>
+      </div>
+    </>
   );
 }

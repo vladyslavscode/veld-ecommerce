@@ -41,9 +41,9 @@ export function Drawer({
     <Dialog.Root open={open} onOpenChange={setOpen}>
       {trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
       <Dialog.Portal>
-        <Dialog.Overlay className="drawer-overlay fixed inset-0 bg-ink/40" />
+        <Dialog.Overlay className="drawer-overlay fixed inset-0 z-20 bg-ink/40" />
         <Dialog.Content
-          className="drawer-panel fixed inset-y-0 right-0 flex w-full max-w-md flex-col bg-surface shadow-overlay"
+          className="drawer-panel fixed inset-y-0 right-0 z-20 flex w-full max-w-md flex-col bg-surface shadow-overlay"
           onCloseAutoFocus={(event) => {
             const target = returnFocusRef?.current;
             if (!target?.isConnected) return;

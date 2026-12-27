@@ -3,6 +3,8 @@
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { createContext, useContext, useEffect, useState, useTransition, type ReactNode, type TransitionStartFunction } from "react";
 
+import { sortParams } from "@/lib/sort-params";
+
 import { catalogParsers } from "./url-state";
 
 interface Catalog {
@@ -19,13 +21,7 @@ export function useCatalog(): Catalog {
   return value;
 }
 
-const ORDER = Object.keys(catalogParsers);
-
-/** Writes parameters in one fixed order, whatever order they were chosen in. */
-function sortParams(params: URLSearchParams): URLSearchParams {
-  const rank = (key: string) => (ORDER.indexOf(key) + 1 || ORDER.length + 1);
-  return new URLSearchParams([...params].sort(([a], [b]) => rank(a) - rank(b)));
-}
+const processParams = sortParams(Object.keys(catalogParsers));
 
 /** Also holds the live region: it must outlive the results it describes. */
 export function CatalogProviders({ children }: { children: ReactNode }) {
@@ -33,7 +29,7 @@ export function CatalogProviders({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState("");
 
   return (
-    <NuqsAdapter processUrlSearchParams={sortParams}>
+    <NuqsAdapter processUrlSearchParams={processParams}>
       <CatalogContext value={{ pending, startTransition, announce: setMessage }}>
         {children}
         <p role="status" className="sr-only" data-testid="result-count">

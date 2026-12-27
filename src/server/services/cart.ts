@@ -3,6 +3,7 @@ import "server-only";
 import type { ErrorCode } from "@/contracts/api";
 import type { CartAction, CartView } from "@/contracts/cart";
 import { availability, sellableUnits } from "@/domain/availability";
+import { buildShapeError } from "@/domain/build";
 import {
   addLine,
   countUnits,
@@ -16,6 +17,7 @@ import {
   type CartLine,
 } from "@/domain/cart";
 import { priceIn, renderPath, sku, variantLabel, type Sku } from "@/domain/catalog";
+import { checkBuild } from "@/domain/compatibility";
 import { quote } from "@/domain/pricing";
 import { normalizeCode } from "@/domain/promotions";
 import { err, ok, type Result } from "@/domain/result";
@@ -138,6 +140,35 @@ async function checkUnits(db: Db, id: Sku, wanted: number, now: Date): Promise<R
   return ok(true);
 }
 
+/** Compatibility is checked again here, whatever the configurator showed. */
+async function addBuild(
+  db: Db,
+  change: Change,
+  ids: readonly Sku[],
+  region: Region,
+  now: Date,
+): Promise<Result<Change, Rejection>> {
+  const found = await findParts(db, ids);
+  const parts = ids.flatMap((id) => found.get(id) ?? []);
+  if (parts.length !== ids.length || parts.some((part) => part.product.status !== "active")) {
+    return reject("NOT_FOUND", "This item is not sold.");
+  }
+  const shape = buildShapeError(parts);
+  if (shape || new Set(ids).size !== ids.length) return reject("VALIDATION", shape ?? "A part is listed twice.");
+  const blocker = checkBuild(parts).find((issue) => issue.severity === "block");
+  if (blocker) return reject("INCOMPATIBLE_BUILD", blocker.reason);
+
+  const buildId = crypto.randomUUID();
+  let { lines } = change;
+  for (const { variant } of parts) {
+    const checked = await checkUnits(db, variant.sku, unitsOf(lines, variant.sku) + 1, now);
+    if (!checked.ok) return checked;
+    const addedUnitPrice = priceIn(variant, REGION_CURRENCY[region]);
+    lines = addLine(lines, { sku: variant.sku, qty: 1, buildId, addedUnitPrice });
+  }
+  return ok({ ...change, lines });
+}
+
 async function apply(
   db: Db,
   change: Change,
@@ -151,6 +182,8 @@ async function apply(
     if (!(await findPromotion(db, code))) return reject("PROMO_INVALID", "No such code.");
     return ok({ ...change, promoCode: code });
   }
+
+  if (action.type === "addBuild") return addBuild(db, change, action.parts.map(sku), region, now);
 
   const id = sku(action.sku);
 

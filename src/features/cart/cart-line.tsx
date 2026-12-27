@@ -40,7 +40,7 @@ export function CartLine({
           </p>
         </div>
         <p className="text-13 text-ink-3">
-          {line.label} · {price(line.unitPrice)} each
+          {line.label} · {price(line.unitPrice)} each{line.buildId !== undefined && " · In a build"}
         </p>
         {line.was !== null && (
           <p className="mt-1 text-13 text-warn">

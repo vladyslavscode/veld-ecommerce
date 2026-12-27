@@ -8,6 +8,9 @@ const sku = z.string().check(z.minLength(1), z.maxLength(40));
 const buildId = z.optional(z.string().check(z.maxLength(64)));
 const date = z.coerce.date();
 
+/** Body, lens, back, viewfinder and one of each accessory. */
+export const MAX_BUILD_PARTS = 12;
+
 /** The UUID in the cart cookie. */
 export const cartCookie = z.uuid();
 
@@ -15,6 +18,8 @@ export const idempotencyKey = z.string().check(z.minLength(8), z.maxLength(100))
 
 export const cartAction = z.discriminatedUnion("type", [
   z.object({ type: z.literal("add"), sku, qty }),
+  /** A configured camera: the parts go in together and share a build id. */
+  z.object({ type: z.literal("addBuild"), parts: z.array(sku).check(z.minLength(3), z.maxLength(MAX_BUILD_PARTS)) }),
   z.object({ type: z.literal("setQty"), sku, buildId, qty }),
   z.object({ type: z.literal("remove"), sku, buildId }),
   z.object({ type: z.literal("promo"), code: z.nullable(z.string().check(z.minLength(1), z.maxLength(40))) }),

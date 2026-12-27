@@ -103,3 +103,39 @@ describe("cart service", () => {
     expect(view.lines[0]).toMatchObject({ unitPrice: 180_000, was: 165_000, qty: 1 });
   });
 });
+
+describe("adding a configured build", () => {
+  const PARTS = ["BD-M9-BLK", "LN-80-BLK", "BK-66-BLK"];
+  const build = (parts: string[]): CartAction => ({ type: "addBuild", parts });
+
+  it("adds the parts under one build id with 5% off them", async () => {
+    const result = await change(null, 0, build([...PARTS, "AC-STRAP-TAN"]));
+    if (!result.ok) throw new Error(result.error.code);
+    const { lines, buildDiscount, count } = result.value.view;
+    expect(count).toBe(4);
+    expect(new Set(lines.map((line) => line.buildId)).size).toBe(1);
+    expect(lines[0]?.buildId).toBeDefined();
+    // 5% of $2,100 + $1,450 + $480; the strap is not part of the set.
+    expect(buildDiscount).toBe(20_150);
+  });
+
+  it("keeps a second build apart and applies a repeated request once", async () => {
+    const first = await change(null, 0, build(PARTS));
+    if (!first.ok) throw new Error(first.error.code);
+    const { id, view } = first.value;
+    const second = await change(id, view.version, build(PARTS), { requestKey: "build-again" });
+    const repeated = await change(id, view.version, build(PARTS), { requestKey: "build-again" });
+    expect(second).toMatchObject({ ok: true, value: { view: { count: 6, buildDiscount: 40_300 } } });
+    expect(repeated).toEqual(second);
+  });
+
+  it.each([
+    ["parts that do not fit", ["BD-M9-BLK", "LN-135-BLK", "BK-66-BLK"], "INCOMPATIBLE_BUILD"],
+    ["no back", ["BD-M9-BLK", "LN-80-BLK", "VF-PR-BLK"], "VALIDATION"],
+    ["a part twice", [...PARTS, "AC-STRAP-TAN", "AC-STRAP-TAN"], "VALIDATION"],
+    ["an unknown part", ["BD-M9-BLK", "LN-80-BLK", "NOPE"], "NOT_FOUND"],
+    ["a part out of stock", ["BD-M9-BLK", "LN-150-SLV", "BK-66-BLK"], "OUT_OF_STOCK"],
+  ])("refuses %s and adds nothing", async (_, parts, code) => {
+    expect(await change(null, 0, build(parts))).toMatchObject({ ok: false, error: { code, view: { count: 0 } } });
+  });
+});

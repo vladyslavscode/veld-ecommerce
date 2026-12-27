@@ -77,10 +77,14 @@ async function send({ action, key }: CartChange): Promise<CartView> {
     // Adding one more is safe to repeat on the newer cart; other changes were
     // chosen looking at the old one, so the customer decides.
     const stale = error instanceof CartRequestError && error.code === "VERSION_CONFLICT";
-    if (!stale || action.type !== "add" || !error.view) throw error;
+    if (!stale || added(action) === 0 || !error.view) throw error;
     return post(error.view.version);
   }
 }
+
+/** Units a change adds to the cart. */
+const added = (action: CartAction): number =>
+  action.type === "add" ? action.qty : action.type === "addBuild" ? action.parts.length : 0;
 
 /** The quantities a change will produce. Amounts wait for the server. */
 function expected(view: CartView, action: CartAction): CartView {
@@ -110,7 +114,7 @@ export function useCartChange() {
         if (!before) return { before };
         const after = expected(before, action);
         client.setQueryData(cartKey, after);
-        previewCount(action.type === "add" ? after.count + action.qty : after.count);
+        previewCount(after.count + added(action));
         return { before };
       },
       onSuccess: (view) => {
@@ -139,6 +143,7 @@ const MESSAGES: Partial<Record<ErrorCode, string>> = {
   VERSION_CONFLICT: "The cart changed in another tab. Check it and try again.",
   PROMO_INVALID: "That code does not exist.",
   NOT_FOUND: "This item is no longer available.",
+  INCOMPATIBLE_BUILD: "These parts do not work together. The cart was not changed.",
 };
 
 export const errorMessage = (error: Error): string =>
