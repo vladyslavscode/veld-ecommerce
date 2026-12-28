@@ -123,15 +123,21 @@ axe reports no serious or critical violations on the pages the end-to-end tests 
 
 ## Deploying
 
-The project has not been deployed. Before it is:
+A demo runs on Vercel at <https://veld-ecommerce.vercel.app>. To deploy it:
 
-1. Set `DATABASE_URL` (Neon or another Postgres), then run `npm run db:setup` and build. Migrations are not applied by the running server.
+1. Set `DATABASE_URL` (Neon or another Postgres), then run `npm run db:setup` against it. Migrations are not applied by the running server.
 2. Set `APP_ORIGIN` to the public address before the build: canonical links and the origin check use it.
-3. Put it behind a proxy that sets `x-real-ip` or appends to `x-forwarded-for`; the rate limits rely on it.
-4. Set `CRON_SECRET` and call `GET /api/cron/maintenance` with `Authorization: Bearer <secret>` at least daily. It frees expired holds, reconciles lost webhooks, deletes unpaid orders after a day once the provider confirms no money can still arrive, returns the stock of demo sales after a day and deletes orders and carts after 30 days.
+3. Put it behind a proxy that sets `x-real-ip` or appends to `x-forwarded-for`; the rate limits rely on it. Vercel does.
+4. Set `CRON_SECRET` (random, at least 16 characters) and have `GET /api/cron/maintenance` called with `Authorization: Bearer <secret>` at least daily.
 5. `GET /api/health` answers 200 when the database does.
 
-Without Stripe keys anyone can place a "paid" demo order. Rate limits and the daily give-back of stock keep that from emptying the store for long; drop dates are fixed at seeding and need a reseed once they pass.
+### Daily maintenance
+
+`vercel.json` schedules the call for 03:00 UTC. Vercel sends the header itself when `CRON_SECRET` is set for the Production environment; without the variable, or with a wrong one, the route answers 404. It runs only for production deployments. On the Hobby plan a job can run once a day, at any moment within its hour, and a failed run is not retried ([Vercel docs](https://vercel.com/docs/cron-jobs/usage-and-pricing), read 2026-12-28).
+
+Each run frees expired holds, reconciles lost webhooks, deletes unpaid orders older than a day once the provider confirms no money can still arrive, returns the stock of demo sales older than a day and deletes orders and carts older than 30 days. Running it twice does no harm. With a daily schedule, a demo sale can therefore hold its stock for up to about two days.
+
+Without Stripe keys anyone can place a "paid" demo order. Rate limits and the give-back of stock keep that from emptying the store for long; drop dates are fixed at seeding and need a reseed once they pass.
 
 ## Limitations
 
