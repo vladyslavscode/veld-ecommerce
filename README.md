@@ -136,7 +136,7 @@ Without Stripe keys anyone can place a "paid" demo order. Rate limits and the da
 ## Limitations
 
 - Stripe test mode has not been run against Stripe itself. Its tests use stand-in responses.
-- The concurrency tests run in CI against PostgreSQL 17 (GitHub Actions); the development machine has no Postgres. A hosted database (Neon) has not been tried.
+- The concurrency tests run in CI against PostgreSQL 17 (GitHub Actions); the development machine has no Postgres. Neon (PostgreSQL 18.7) was tried once, on 2026-12-28, from a local dev server: `npm run db:setup` seeded it, and one configured camera went from cart to paid order through a declined and then an approved demo payment. Concurrent checkouts have not been run against Neon.
 - A single Lighthouse run of a streamed page can still miss the 2.0 s LCP target; the checks use the median of 5.
 - The Content Security Policy allows inline scripts. Nonces would make every page render per request.
 - Rate limits are per client address. They slow down scripts; they do not stop a botnet, and a drop limit can be passed with another email.
