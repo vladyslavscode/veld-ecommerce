@@ -53,7 +53,9 @@ All settings are optional and listed in [.env.example](.env.example).
 
 CI (`.github/workflows/ci.yml`) runs these on every push to `main`. Its runners have no graphics card, so there the end-to-end tests draw WebGL on the CPU with SwiftShader; `node scripts/webgl-report.mjs` prints what a browser has.
 
-**The Lighthouse job in CI is not reliably green.** Its total blocking time limit of 150 ms fails in some runs on GitHub's shared runners (3 of the 4 runs from `67ef539` to `b7928a2`, 2026-12-28; the last one by 0.5 ms on one page), on pages that did not change between runs too. Those machines score about 2000 on Lighthouse's `benchmarkIndex`, against about 3300 on the development machine, and the mobile preset slows the CPU 4 times on top of that. The limits and the preset are left as they are. `node scripts/lighthouse-report.mjs` prints every run with that score.
+**Lighthouse in CI is calibrated, and stricter than the default.** Lighthouse's 4x CPU slowdown assumes a machine of a certain speed. `lighthouserc.cjs` calibrates CI to its own with the formula of the [calculator](https://lighthouse-cpu-throttling-calculator.vercel.app/) linked from Lighthouse's throttling guide, `3 + (benchmarkIndex - 1300) / 233`. GitHub's `ubuntu-latest` scored a median of 2095 over 70 runs on 2026-12-28, which gives **6.4x**. The limits are unchanged. `node scripts/lighthouse-report.mjs` prints every run with its score and slowdown.
+
+The table above was measured locally with the default 4x. The development machine scores about 3300, for which the same formula asks for a larger slowdown, so those figures are optimistic.
 
 `tests/integration/postgres.test.ts` runs concurrent checkouts against a real server when `TEST_DATABASE_URL` names a test database (it is wiped). Without it the file is skipped.
 

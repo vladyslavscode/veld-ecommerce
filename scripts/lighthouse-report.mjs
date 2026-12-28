@@ -9,6 +9,7 @@ for (const name of files.sort()) {
   const value = (id) => Math.round(run.audits[id].numericValue);
   console.log(
     `${new URL(run.finalDisplayedUrl).pathname}  benchmark ${Math.round(run.environment.benchmarkIndex)}` +
+      `  CPU slowdown ${run.configSettings.throttling.cpuSlowdownMultiplier}x` +
       `  LCP ${value("largest-contentful-paint")} ms  TBT ${value("total-blocking-time")} ms`,
   );
 }
