@@ -98,12 +98,12 @@ All settings are optional and listed in [.env.example](.env.example). Keep real 
 | Check | Result | Where and when |
 |---|---|---|
 | Types and lint | passed | local and CI, 2026-12-28 |
-| Unit and integration tests | 157 passed, 5 skipped (they need Postgres) | local, 2026-12-28 |
-| Concurrent checkouts on PostgreSQL 17 | passed | CI, commit `f7f60e1` |
-| End-to-end tests with axe | 108 of 108 passed | local, 2026-12-28 |
+| Unit and integration tests | 157 passed; the 5 Postgres tests are skipped there | local and CI, 2026-12-28 |
+| Concurrent checkouts on PostgreSQL 17 | 5 of 5 passed | CI, commit `b9713f2` |
+| End-to-end tests with axe | 108 of 108 passed | local and CI, 2026-12-28 |
 | Bundle budgets | all within limits | local, 2026-12-28 |
 | `npm audit` | 0 vulnerabilities | local, 2026-12-28 |
-| Lighthouse in CI | **failed** on commit `f7f60e1`: total blocking time of `/shop` 202 ms, limit 150 ms | GitHub Actions, 2026-12-28 |
+| Lighthouse in CI | passed on `b9713f2`; **failed** on the previous code run, `f7f60e1` (total blocking time of `/shop` 202 ms, limit 150 ms), see [CI](#ci) | GitHub Actions, 2026-12-28 |
 
 ### Commands
 
