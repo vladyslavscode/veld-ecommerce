@@ -139,6 +139,14 @@ Each run frees expired holds, reconciles lost webhooks, deletes unpaid orders ol
 
 Without Stripe keys anyone can place a "paid" demo order. Rate limits and the give-back of stock keep that from emptying the store for long; drop dates are fixed at seeding and need a reseed once they pass.
 
+Checked on the deployment on 2026-12-28:
+
+- The pages `/`, `/shop`, a product page, `/configure`, a drop page, `/compare` and `/cart` answered 200, as did `/api/health`, `/api/availability` and `/api/cart`. Canonical links point to the public address.
+- The cron job is listed in Vercel as active, at 03:00 UTC.
+- The maintenance route answered 404 without a secret and with a wrong one.
+- A manual run from Vercel's Cron Jobs page (**Run**, which needs no secret from you) answered 200 and logged `maintenance.done` with every counter at 0: there was nothing old enough to clean, so returning stock has not been seen on the deployment.
+- No scheduled run had happened yet.
+
 ## Limitations
 
 - Stripe test mode has not been run against Stripe itself. Its tests use stand-in responses.
