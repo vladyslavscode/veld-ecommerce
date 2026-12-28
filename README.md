@@ -55,6 +55,8 @@ CI (`.github/workflows/ci.yml`) runs these on every push to `main`. Its runners 
 
 **Lighthouse in CI is calibrated, and stricter than the default.** Lighthouse's 4x CPU slowdown assumes a machine of a certain speed. `lighthouserc.cjs` calibrates CI to its own with the formula of the [calculator](https://lighthouse-cpu-throttling-calculator.vercel.app/) linked from Lighthouse's throttling guide, `3 + (benchmarkIndex - 1300) / 233`. GitHub's `ubuntu-latest` scored a median of 2095 over 70 runs on 2026-12-28, which gives **6.4x**. The limits are unchanged. `node scripts/lighthouse-report.mjs` prints every run with its score and slowdown.
 
+**The job fails with this setting.** In the first calibrated run ([`4206df2`](https://github.com/vladyslavscode/veld-ecommerce/actions/runs/52275727915), 2026-12-28) total blocking time was over 150 ms on 5 pages (medians 228 to 435 ms) and performance was under 0.95 on 2 (`/shop` 0.89, product 0.94); LCP and CLS passed. That runner scored a median of 3812, not 2095: GitHub's machines differ a lot from run to run, so one fixed slowdown does not stand for all of them.
+
 The table above was measured locally with the default 4x. The development machine scores about 3300, for which the same formula asks for a larger slowdown, so those figures are optimistic.
 
 `tests/integration/postgres.test.ts` runs concurrent checkouts against a real server when `TEST_DATABASE_URL` names a test database (it is wiped). Without it the file is skipped.
