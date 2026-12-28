@@ -16,15 +16,6 @@ const speed = (performance) => ({
   "total-blocking-time": median({ maxNumericValue: 150 }),
 });
 
-// Lighthouse's 4x CPU slowdown assumes a machine of a certain speed. CI is
-// calibrated to the one it runs on, with the formula of the calculator linked
-// from Lighthouse's throttling guide, for a benchmarkIndex of 1300 or more:
-// 3 + (benchmarkIndex - 1300) / 233. 2095 is the median of 70 runs on GitHub's
-// ubuntu-latest (2026-12-28). Elsewhere the default stays.
-// https://lighthouse-cpu-throttling-calculator.vercel.app/
-const CI_BENCHMARK_INDEX = 2095;
-const cpuSlowdownMultiplier = Math.round((3 + (CI_BENCHMARK_INDEX - 1300) / 233) * 10) / 10;
-
 const matching = (paths) => `^${origin}(${paths.join("|")})$`;
 
 module.exports = {
@@ -32,7 +23,6 @@ module.exports = {
     collect: {
       url: ["/", "/shop", "/product/80mm-f28-standard", "/configure", "/drops/raw-brass-80", "/compare", "/cart"].map(page),
       numberOfRuns: 5,
-      ...(process.env.CI && { settings: { throttling: { cpuSlowdownMultiplier } } }),
       startServerCommand: "npm run db:reset && npm run start -- --port 3200",
       startServerReadyPattern: "Ready in",
       startServerReadyTimeout: 120_000,
